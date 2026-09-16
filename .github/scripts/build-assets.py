@@ -381,6 +381,36 @@ def bloom_defs(t, blooms):
     return "".join(s)
 
 
+def fade_defs(uid, w, h, fv, fh):
+    """Mask that takes the field to TRANSPARENT at every edge.
+
+    Fading to a matched colour would only work on one GitHub theme — dark-dimmed
+    and high-contrast readers would still see a seam. Alpha blends against
+    whatever canvas is actually behind it. Painted as a white field with
+    black-to-clear gradients laid over each edge, so it stays a single mask:
+    nested masks are the sort of construct renderers disagree about."""
+    g = (f'<linearGradient id="fT{uid}" x1="0" y1="0" x2="0" y2="1">'
+         f'<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/>'
+         f'</linearGradient>'
+         f'<linearGradient id="fB{uid}" x1="0" y1="1" x2="0" y2="0">'
+         f'<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/>'
+         f'</linearGradient>'
+         f'<linearGradient id="fL{uid}" x1="0" y1="0" x2="1" y2="0">'
+         f'<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/>'
+         f'</linearGradient>'
+         f'<linearGradient id="fR{uid}" x1="1" y1="0" x2="0" y2="0">'
+         f'<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/>'
+         f'</linearGradient>')
+    return (g + f'<mask id="fade{uid}" maskUnits="userSpaceOnUse" x="0" y="0" '
+            f'width="{w}" height="{h}">'
+            f'<rect width="{w}" height="{h}" fill="#fff"/>'
+            f'<rect width="{w}" height="{fv}" fill="url(#fT{uid})"/>'
+            f'<rect y="{h - fv}" width="{w}" height="{fv}" fill="url(#fB{uid})"/>'
+            f'<rect width="{fh}" height="{h}" fill="url(#fL{uid})"/>'
+            f'<rect x="{w - fh}" width="{fh}" height="{h}" fill="url(#fR{uid})"/>'
+            f'</mask>')
+
+
 def head(w, h, title):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
             f'width="{w}" height="{h}" role="img" aria-label="{esc(title)}">'
@@ -402,8 +432,9 @@ def build_banner(t):
     rings = [(985, 190, 104, .16), (985, 190, 150, .12), (985, 190, 196, .08)]
     bg = bg_field(t, w, h, blooms, ribs=RIBS_L + RIBS_BANNER, rings=rings)
     s = [head(w, h, "Krishna Paikine — kalki-kgp"),
-         "<defs>", bloom_defs(t, blooms), glass_defs(t, "B", cx, cy, a, b, rim=16), "</defs>",
-         f"<g>{bg}</g>",
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, "B", cx, cy, a, b, rim=16),
+         fade_defs("B", w, h, cy - b, 0), "</defs>",
+         f'<g mask="url(#fadeB)">{bg}</g>',
          glass_plate(t, "B", cx, cy, a, b, bg, rim=16, mag=1.05, bend=1.28)]
     L = 96
     s.append(
@@ -439,8 +470,9 @@ def build_chakra_plate(t):
     blooms = [(300, 250, 380), (1090, 480, 360)]
     bg = bg_field(t, w, h, blooms, ribs=RIBS_R)
     s = [head(w, h, "Commit clock — when the commits land"),
-         "<defs>", bloom_defs(t, blooms), glass_defs(t, "C", cx, cy, a, b, rim=16), "</defs>",
-         f"<g>{bg}</g>",
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, "C", cx, cy, a, b, rim=16),
+         fade_defs("C", w, h, cy - b, 0), "</defs>",
+         f'<g mask="url(#fadeC)">{bg}</g>',
          glass_plate(t, "C", cx, cy, a, b, bg, rim=16, mag=1.045, bend=1.24),
          chakra(t, 336, 260)]
     peak_h = HOURS.index(max(HOURS))
@@ -490,9 +522,10 @@ def build_stack(t):
                                          (58, 292, 302, -32, 21, .09, "accent")))
     s = [head(w, h, "Language mass across 43 repositories"),
          "<defs>", bloom_defs(t, blooms), glass_defs(t, "S", cx, cy, a, b, rim=14),
+         fade_defs("S", w, h, cy - b, 0),
          '<clipPath id="barclip"><rect x="80" y="108" width="1040" height="44" rx="9"/></clipPath>',
          "</defs>",
-         f"<g>{bg}</g>",
+         f'<g mask="url(#fadeS)">{bg}</g>',
          glass_plate(t, "S", cx, cy, a, b, bg, rim=14, mag=1.04, bend=1.22)]
     s.append(
         f'<text x="80" y="72" font-family=\'{MONO}\' font-size="13.5" letter-spacing="3" '
@@ -676,6 +709,11 @@ def main():
             with open(path, "w") as f:
                 f.write(fn(t))
             print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+        for spec in PANELS:
+            path = os.path.join(OUT, f"panel-{spec['slug']}-{suffix}.svg")
+            with open(path, "w") as f:
+                f.write(build_panel(t, spec))
+            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
         for spec in CARDS:
             path = os.path.join(OUT, f"card-{spec['slug']}-{suffix}.svg")
             with open(path, "w") as f:
@@ -734,7 +772,7 @@ def card_metrics(spec):
     last = first + (len(spec["lines"]) - 1) * step
     rule_y = last + 20
     foot_y = rule_y + 22
-    h = foot_y + pad - 10
+    h = foot_y + pad + 6
     return dict(w=w, h=h, pad=pad, wide=wide, name_size=name_size, body_size=body_size,
                 mark_size=mark_size, baseline=baseline, first=first, step=step,
                 rule_y=rule_y, foot_y=foot_y)
@@ -745,15 +783,16 @@ def build_card(t, spec):
     m = card_metrics(spec)
     w, h, pad = m["w"], m["h"], m["pad"]
     cx, cy = w / 2, h / 2
-    a, b = cx - 15, cy - 14
+    a, b = cx - 26, cy - 22
     blooms = [(w * .12, h * 1.02, w * .52), (w * .95, -h * .12, w * .48)]
     ribs = ((w * .62, h * 1.5, w * 1.02, -h * .35, w * .045, .10, "accent"),
             (w * .80, h * 1.6, w * 1.12, -h * .10, w * .026, .07, "accent_text"))
     bg = bg_field(t, int(w), int(h), blooms, grid=38, ribs=ribs)
     uid = spec["uid"]
     s = [head(int(w), int(h), spec["alt"]),
-         "<defs>", bloom_defs(t, blooms), glass_defs(t, uid, cx, cy, a, b, rim=12), "</defs>",
-         f"<g>{bg}</g>",
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, uid, cx, cy, a, b, rim=12),
+         fade_defs(uid, w, h, cy - b, cx - a), "</defs>",
+         f'<g mask="url(#fade{uid})">{bg}</g>',
          glass_plate(t, uid, cx, cy, a, b, bg, rim=12, mag=1.04, bend=1.20)]
 
     ms, ns = m["mark_size"], m["name_size"]
@@ -823,6 +862,145 @@ CARDS = [
          stack="Kotlin · Android", tag="ANDROID",
          alt="callmind — an Android assistant for calls and conversations, so I stop losing "
              "what was said on them. Kotlin."),
+]
+
+
+
+
+# ---------------------------------------------------------------- prose panels
+# GitHub allows no CSS, so nothing can sit behind markdown text. For the field to
+# continue behind prose, the prose has to be drawn into the plate. Only sections
+# with no links are done this way — anything clickable stays real markdown.
+
+_NARROW = set("iljItf.,;:'\"!|()[]-·’ ")
+_WIDE = set("mwMW@—")
+
+
+def text_width(s, size, bold=False):
+    """Estimate an advance width. Deliberately slightly generous — a wrap that
+    breaks one word early is invisible; one that breaks late clips the plate."""
+    u = 0.0
+    for ch in s:
+        if ch in _NARROW:
+            u += .30
+        elif ch in _WIDE:
+            u += .92
+        elif ch.isupper() or ch.isdigit():
+            u += .63
+        else:
+            u += .515
+    return u * size * (1.06 if bold else 1.0)
+
+
+def wrap(text, size, limit, first_bold=""):
+    """Greedy wrap. `first_bold` is measured at bold weight on the opening line."""
+    words, lines, cur = text.split(), [], ""
+    lead = text_width(first_bold, size, True) if first_bold else 0.0
+    for w in words:
+        trial = (cur + " " + w).strip()
+        used = text_width(trial, size) + (lead if not lines else 0)
+        if used > limit and cur:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = trial
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def build_panel(t, spec):
+    """Field + type, no lens. The glass is reserved for the components."""
+    w = 1200
+    pad, measure = 4, 880
+    h_size, b_size, lead = 35, 23, 34
+    blooms = [(w * .18, 40, 520), (w * .92, spec.get("bloom_y", 420), 480)]
+    ribs = ((690, 620, 1080, -90, 30, .09, "accent"),
+            (858, 660, 1180, -40, 17, .07, "accent_text"),
+            (-40, 470, 250, -80, 24, .08, "accent"))
+
+    # lay the type out first so the plate is exactly as tall as it needs to be
+    y, items = 74, []
+    items.append(("head", pad, y, spec["heading"], None))
+    y += 22
+    items.append(("rule", pad, y, None, None))
+    y += 44
+    for block in spec["blocks"]:
+        if block[0] == "para":
+            for i, line in enumerate(wrap(block[1], b_size, measure)):
+                items.append(("line", pad, y, line, None))
+                y += lead
+            y += 16
+        else:
+            _, bold, rest = block
+            lines = wrap(rest, b_size, measure, first_bold=bold)
+            for i, line in enumerate(lines):
+                items.append(("line", pad, y, line, bold if i == 0 else None))
+                y += lead
+            y += 12
+    if not spec["blocks"]:
+        y -= 44 - 18          # a heading-only panel needs no room for body copy
+    h = int(y + 26)
+
+    bg = bg_field(t, w, h, blooms, grid=44, ribs=ribs)
+    uid = spec["uid"]
+    s = [head(w, h, spec["alt"]),
+         "<defs>", bloom_defs(t, blooms), fade_defs(uid, w, h, 34, 0), "</defs>",
+         f'<g mask="url(#fade{uid})">{bg}</g>']
+    for kind, x, yy, txt, bold in items:
+        if kind == "head":
+            s.append(f'<text x="{x}" y="{yy}" font-family=\'{SANS}\' font-size="{h_size}" '
+                     f'font-weight="700" letter-spacing="-.8" fill="{t["ink"]}">{esc(txt)}</text>')
+        elif kind == "rule":
+            s.append(f'<line x1="{x}" y1="{yy}" x2="{w - pad}" y2="{yy}" stroke="{t["ink"]}" '
+                     f'stroke-opacity=".14" stroke-width="1.4"/>')
+        else:
+            if bold:
+                s.append(f'<text x="{x}" y="{yy}" font-family=\'{SANS}\' font-size="{b_size}" '
+                         f'fill="{t["ink2"]}"><tspan font-weight="700" fill="{t["ink"]}">'
+                         f'{esc(bold)}</tspan><tspan dx="6">{esc(txt)}</tspan></text>')
+            else:
+                s.append(f'<text x="{x}" y="{yy}" font-family=\'{SANS}\' font-size="{b_size}" '
+                         f'fill="{t["ink2"]}">{esc(txt)}</text>')
+    return "".join(s) + "</svg>"
+
+
+PANELS = [
+    dict(slug="shipping", uid="N0", heading="Shipping", bloom_y=180, blocks=[],
+         alt="Shipping"),
+    dict(slug="now", uid="N1", heading="Now", bloom_y=380, blocks=[
+        ("para", "Analyst at Deloitte USI in Hyderabad. Electrical Engineering at "
+                 "IIT Kharagpur, 2026."),
+        ("para", "Evenings go to local-first Mac software and to always-on AI — models "
+                 "that keep learning after the training run stops, which is the part I "
+                 "think everyone is skipping."),
+        ("para", "Nothing here is a portfolio piece. Every one of these started as "
+                 "something I got tired of doing by hand."),
+    ], alt="Now — Analyst at Deloitte USI in Hyderabad. Electrical Engineering at IIT "
+           "Kharagpur, 2026. Evenings go to local-first Mac software and to always-on "
+           "AI: models that keep learning after the training run stops, which is the "
+           "part I think everyone is skipping. Nothing here is a portfolio piece; every "
+           "one of these started as something I got tired of doing by hand."),
+    dict(slug="before", uid="N2", heading="Before", bloom_y=520, blocks=[
+        ("row", "Gold, Inter IIT Tech Meet 13.0 —",
+        "development team on the FedEx problem statement."),
+        ("row", "Neosophical Labs —",
+        "founding-team engineer. HRMS automation for UK enterprise clients."),
+        ("row", "FruitBowl Digital Media —",
+        "SWE intern. Voice agents on LiveKit, vLLM serving, RAG, Kubernetes."),
+        ("row", "Pixel Chutney —",
+        "AI engineer intern. Media research agents and Instagram marketing automation."),
+        ("para", "Python, Swift, TypeScript and Kotlin in roughly that order by weight. "
+                 "FastAPI and Next.js when there's a server, SwiftUI and Compose when "
+                 "there isn't. Postgres, Redis, Docker, AWS."),
+    ], alt="Before — Gold at Inter IIT Tech Meet 13.0, development team on the FedEx "
+           "problem statement. Neosophical Labs, founding-team engineer, HRMS automation "
+           "for UK enterprise clients. FruitBowl Digital Media, SWE intern: voice agents "
+           "on LiveKit, vLLM serving, RAG, Kubernetes. Pixel Chutney, AI engineer intern: "
+           "media research agents and Instagram marketing automation. Python, Swift, "
+           "TypeScript and Kotlin in roughly that order by weight. FastAPI and Next.js "
+           "when there's a server, SwiftUI and Compose when there isn't. Postgres, Redis, "
+           "Docker, AWS."),
 ]
 
 

@@ -6,17 +6,17 @@
 
 [paperknife.app](https://paperknife.app) · [@kalki_kgp](https://x.com/kalki_kgp) · [LinkedIn](https://www.linkedin.com/in/krishnapaikine) · [Instagram](https://www.instagram.com/krishnabewildin/)
 
----
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/panel-now-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/panel-now-light.svg">
+  <img src="assets/panel-now-light.svg" width="100%" alt="Now — Analyst at Deloitte USI in Hyderabad. Electrical Engineering at IIT Kharagpur, 2026. Evenings go to local-first Mac software and to always-on AI: models that keep learning after the training run stops, which is the part I think everyone is skipping. Nothing here is a portfolio piece; every one of these started as something I got tired of doing by hand.">
+</picture>
 
-## Now
-
-Analyst at **Deloitte USI** in Hyderabad. Electrical Engineering at **IIT Kharagpur**, 2026.
-
-Evenings go to local-first Mac software and to always-on AI — models that keep learning after the training run stops, which is the part I think everyone is skipping.
-
-Nothing here is a portfolio piece. Every one of these started as something I got tired of doing by hand.
-
-## Shipping
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/panel-shipping-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/panel-shipping-light.svg">
+  <img src="assets/panel-shipping-light.svg" width="100%" alt="Shipping">
+</picture>
 
 <a href="https://github.com/kalki-kgp/PaperKnife"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-paperknife-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/card-paperknife-light.svg"><img src="assets/card-paperknife-light.svg" width="100%" alt="PaperKnife — merge, split, compress, sign, encrypt and convert PDFs entirely in the browser. No file is ever uploaded and it works offline. TypeScript, React, Vite, Capacitor. Live, 16 stars."></picture></a>
 
@@ -27,8 +27,6 @@ Nothing here is a portfolio piece. Every one of these started as something I got
 <a href="https://github.com/kalki-kgp/callmind"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-callmind-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/card-callmind-light.svg"><img src="assets/card-callmind-light.svg" width="100%" alt="callmind — an Android assistant for calls and conversations, so I stop losing what was said on them. Kotlin."></picture></a>
 
 Each plate links to its repo. [paperknife.app](https://paperknife.app) is the only one with a live site; [whatsapp-agent-cli](https://pypi.org/project/whatsapp-agent-cli/) is on PyPI and [remote-terminal](https://www.npmjs.com/package/terminal-connect) is on npm as `terminal-connect`.
-
----
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/commit-clock-dark.svg">
@@ -44,20 +42,10 @@ Each plate links to its repo. [paperknife.app](https://paperknife.app) is the on
 
 Both plates are drawn from the API, not from a card service — see [`.github/scripts/build-assets.py`](.github/scripts/build-assets.py). The clock is a wheel because of the name and a histogram because the wheel had to mean something.
 
----
-
-## Before
-
-**Gold, Inter IIT Tech Meet 13.0** — development team on the FedEx problem statement.
-
-**Neosophical Labs** — founding-team engineer. HRMS automation for UK enterprise clients.
-
-**FruitBowl Digital Media** — SWE intern. Voice agents on LiveKit, vLLM serving, RAG, Kubernetes.
-
-**Pixel Chutney** — AI engineer intern. Media research agents and Instagram marketing automation.
-
-Python, Swift, TypeScript and Kotlin in roughly that order by weight. FastAPI and Next.js when there's a server, SwiftUI and Compose when there isn't. Postgres, Redis, Docker, AWS.
-
----
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/panel-before-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/panel-before-light.svg">
+  <img src="assets/panel-before-light.svg" width="100%" alt="Before — Gold at Inter IIT Tech Meet 13.0, development team on the FedEx problem statement. Neosophical Labs, founding-team engineer, HRMS automation for UK enterprise clients. FruitBowl Digital Media, SWE intern: voice agents on LiveKit, vLLM serving, RAG, Kubernetes. Pixel Chutney, AI engineer intern: media research agents and Instagram marketing automation. Python, Swift, TypeScript and Kotlin in roughly that order by weight. FastAPI and Next.js when there's a server, SwiftUI and Compose when there isn't. Postgres, Redis, Docker, AWS.">
+</picture>
 
 *Fastest way to reach me is [@kalki_kgp](https://x.com/kalki_kgp). If something here is broken, open an issue — I'd rather know.*
