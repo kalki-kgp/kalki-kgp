@@ -1,0 +1,830 @@
+#!/usr/bin/env python3
+"""Build the liquid-glass SVG plates for the kalki-kgp profile README.
+
+Design system is lifted from droppy-code/website/assets/css/site.css — same
+paper, same accent, same squircle radii. Glass is built the way the shader
+builds it: superellipse mask, magnified core, compressed rim, specular edge.
+
+All numbers below are measured, not invented. Sources in DATA_NOTES.
+Regenerate with:  python3 .github/scripts/build-assets.py
+"""
+import math
+import os
+import sys
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets")
+
+# ---------------------------------------------------------------- measured data
+DATA_NOTES = """
+languages   : sum of GET /repos/kalki-kgp/{repo}/languages over 43 non-fork repos
+              = 12,212,238 bytes  (2026-09-16)
+commit hours: literal local hour of authorship, 1,000 most recent commits
+              indexed by GET /search/commits?q=author:kalki-kgp (2,288 total)
+contributions: GraphQL contributionsCollection, trailing 12 months (2026-09-16)
+"""
+
+LANG_SHARES = (("Python", 22.66), ("Swift", 22.44), ("TypeScript", 17.54),
+               ("HTML", 11.86), ("JavaScript", 6.07), ("Kotlin", 5.75),
+               ("C#", 5.25), ("Other", 8.43))
+LANG_TOTAL_BYTES = 12_212_238
+LANG_REPO_COUNT = 43
+
+# index 0..23 = local hour of commit
+HOURS = [7, 11, 10, 10, 33, 8, 19, 14, 13, 42, 51, 81,
+         78, 63, 64, 82, 68, 47, 70, 70, 50, 37, 60, 12]
+HOURS_SAMPLE = 1000
+COMMITS_INDEXED = 2288
+
+CONTRIB_YEAR = 1481
+ACTIVE_DAYS = 202
+DAYS_TRACKED = 368
+REPOS_TOUCHED = 32
+
+# ---------------------------------------------------------------- design tokens
+#
+#   >>>  THE ONE VARIABLE  <<<
+#
+#   Change ACCENT and the entire profile re-themes: paper tint, glass, blooms,
+#   ribs, chakra, the language ramp, both light and dark plates. Everything else
+#   is derived from it in OKLCH, so the hue stays true and the lightness
+#   relationships hold. Override without editing the file:
+#
+#       python3 .github/scripts/build-assets.py "#d93a34"
+#
+#   Sampled from the profile picture: its dominant blood red sits at hue ~1.7
+#   deg and carries 27% of the image; the ground there is #060e1e.
+#
+ACCENT = "#d93a34"
+
+# ---------------------------------------------------------------- colour engine
+# Minimal OKLab, so derived tints stay perceptually even instead of drifting
+# the way naive RGB lightening does. No dependencies.
+
+def _srgb_to_lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _lin_to_srgb(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * (c ** (1 / 2.4)) - 0.055
+
+
+def hex_to_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def rgb_to_hex(rgb):
+    return "#" + "".join(f"{max(0, min(255, round(c * 255))):02x}" for c in rgb)
+
+
+def rgb_to_oklch(rgb):
+    r, g, b = (_srgb_to_lin(c) for c in rgb)
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s_ = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s_
+    a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s_
+    bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s_
+    return L, math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360
+
+
+def oklch_to_rgb(L, C, H):
+    a = C * math.cos(math.radians(H))
+    b = C * math.sin(math.radians(H))
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s_ = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (_lin_to_srgb(+4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s_),
+            _lin_to_srgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s_),
+            _lin_to_srgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s_))
+
+
+def fit(L, C, H):
+    """Walk chroma down until the colour is inside sRGB. Keeps hue and lightness."""
+    while C > 0:
+        rgb = oklch_to_rgb(L, C, H)
+        if all(-0.0015 <= c <= 1.0015 for c in rgb):
+            return rgb_to_hex(tuple(min(1, max(0, c)) for c in rgb))
+        C -= 0.002
+    return rgb_to_hex(tuple(min(1, max(0, c)) for c in oklch_to_rgb(L, 0, H)))
+
+
+# ---------------------------------------------------------------- contrast solver
+
+def _lum(rgb):
+    r, g, b = (_srgb_to_lin(c) for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(fg, bg):
+    a, b = sorted((_lum(fg), _lum(bg)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def composite(fg, alpha, bg):
+    return tuple(fg[i] * alpha + bg[i] * (1 - alpha) for i in range(3))
+
+
+def solve_alpha(ink_hex, surface, target=4.6):
+    """Lowest alpha at which this ink still clears `target` on that surface."""
+    ink = hex_to_rgb(ink_hex)
+    a = 0.20
+    while a < 1.0:
+        if contrast(composite(ink, a, surface), surface) >= target:
+            return round(a, 3)
+        a += 0.005
+    return 1.0
+
+
+def solve_lightness(C, H, surface, target=4.6, lighter=True):
+    """Nearest lightness at this hue that clears `target` on that surface."""
+    L = 0.62
+    step = 0.005 if lighter else -0.005
+    while 0.02 < L < 0.99:
+        rgb = hex_to_rgb(fit(L, C, H))
+        if contrast(rgb, surface) >= target:
+            return round(L, 3)
+        L += step
+    return 0.9 if lighter else 0.2
+
+
+# ---------------------------------------------------------------- theme builder
+
+def build_theme(accent_hex, dark=True):
+    aL, aC, aH = rgb_to_oklch(hex_to_rgb(accent_hex))
+    aC = max(aC, 0.06)
+
+    if dark:
+        paper = fit(.145, .007, aH)
+        well = fit(.225, .009, aH)
+        raised = fit(.272, .011, aH)
+        ink_hex = fit(.945, .006, aH)
+        glass_a, glass_a2, veil = .055, .085, .07
+        surface = composite((1, 1, 1), veil, hex_to_rgb(paper))
+        accent = fit(max(aL, .60), aC, aH)
+        accent_text = fit(solve_lightness(aC * .80, aH, surface, 4.6, True), aC * .80, aH)
+        edge_top, edge_bot = "#ffffff", "#ffffff"
+        rim_hi, rim_lo, bloom_a = .42, .10, .20
+        grid, grid_a = "#ffffff", .035
+    else:
+        paper = fit(.945, .008, aH)
+        well = fit(.995, .003, aH)
+        raised = fit(.975, .005, aH)
+        ink_hex = fit(.175, .007, aH)
+        glass_a, glass_a2, veil = .42, .55, .48
+        surface = composite((1, 1, 1), veil, hex_to_rgb(paper))
+        accent = fit(solve_lightness(aC, aH, surface, 4.6, False), aC, aH)
+        accent_text = accent
+        edge_top, edge_bot = "#ffffff", ink_hex
+        rim_hi, rim_lo, bloom_a = .95, .17, .16
+        grid, grid_a = ink_hex, .045
+
+    ink_rgb = hex_to_rgb(ink_hex)
+    # Solved, not guessed: a new hue shifts these, and small labels are the
+    # first thing to fail. 19px body only needs 4.5:1, the 13px labels the same.
+    d2, d3, d4 = (.72, .58, .56) if dark else (.70, .62, .62)
+    a2 = max(d2, solve_alpha(ink_hex, surface, 6.0))
+    a3 = max(d3, solve_alpha(ink_hex, surface, 4.8))
+    a4 = max(d4, solve_alpha(ink_hex, surface, 4.8))
+
+    def rgba(a):
+        r, g, b = (round(c * 255) for c in ink_rgb)
+        return f"rgba({r},{g},{b},{a:.3f})"
+
+    return dict(
+        paper=paper, well=well, raised=raised,
+        ink=ink_hex, ink2=rgba(a2), ink3=rgba(a3), ink4=rgba(a4),
+        accent=accent, accent_text=accent_text,
+        glass="#ffffff", glass_a=glass_a, glass_a2=glass_a2,
+        edge_top=edge_top, edge_bot=edge_bot,
+        rim_hi=rim_hi, rim_lo=rim_lo, bloom_a=bloom_a, grid=grid, grid_a=grid_a,
+        on_lang=fit(.145, .007, aH),
+        _surface=surface, _hue=aH, _chroma=aC,
+    )
+
+
+def build_lang_ramp(accent_hex, on_color, labelled=(0, 1, 2, 3)):
+    """Eight steps fanned around the accent hue. Lightness carries the contrast,
+    hue carries the separation, so the bar reads as one family not eight colours.
+
+    Segments wide enough to hold a label are lifted until the label clears 4.6:1
+    against them — otherwise a change of accent silently buries the text."""
+    _, aC, aH = rgb_to_oklch(hex_to_rgb(accent_hex))
+    aC = max(aC, 0.06)
+    steps = [(.66, 0), (.82, 9), (.74, -8), (.58, 13),
+             (.88, 4), (.70, -13), (.94, 8), (.48, -4)]
+    on = hex_to_rgb(on_color)
+    out = []
+    for i, (L, dH) in enumerate(steps):
+        H = (aH + dH) % 360
+        if i in labelled:
+            while L < .97 and contrast(hex_to_rgb(fit(L, aC * (0.62 + 0.55 * (1 - L)), H)),
+                                       on) < 4.6:
+                L += .01
+        out.append(fit(L, aC * (0.62 + 0.55 * (1 - L)), H))
+    return tuple(out)
+
+
+DARK = build_theme(ACCENT, dark=True)
+LIGHT = build_theme(ACCENT, dark=False)
+LANG_RAMP = build_lang_ramp(ACCENT, DARK["on_lang"])
+LANGS = [(n, p, LANG_RAMP[i]) for i, (n, p) in enumerate(LANG_SHARES)]
+
+SANS = ('-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,'
+        '"Helvetica Neue",Arial,sans-serif')
+MONO = ('ui-monospace,"SF Mono",SFMono-Regular,"Cascadia Mono",Menlo,'
+        'Consolas,monospace')
+
+
+def superellipse(cx, cy, a, b, n=6.0, steps=224):
+    """His shader's mask: |x|^n + |y|^n = 1. Squircle, not a rounded rect."""
+    pts = []
+    for i in range(steps):
+        t = 2 * math.pi * i / steps
+        ct, st = math.cos(t), math.sin(t)
+        x = cx + a * math.copysign(abs(ct) ** (2.0 / n), ct)
+        y = cy + b * math.copysign(abs(st) ** (2.0 / n), st)
+        pts.append((x, y))
+    d = "M{:.2f} {:.2f}".format(*pts[0])
+    d += "".join("L{:.2f} {:.2f}".format(x, y) for x, y in pts[1:])
+    return d + "Z"
+
+
+def about(cx, cy, s):
+    return f"translate({cx:.2f} {cy:.2f}) scale({s}) translate({-cx:.2f} {-cy:.2f})"
+
+
+def glass_defs(t, uid, cx, cy, a, b, rim=14):
+    """Clip paths + filters for one glass plate."""
+    outer = superellipse(cx, cy, a, b)
+    inner = superellipse(cx, cy, a - rim, b - rim)
+    return f"""
+  <clipPath id="core{uid}"><path d="{outer}"/></clipPath>
+  <clipPath id="rim{uid}" clip-rule="evenodd"><path clip-rule="evenodd" d="{outer} {inner}"/></clipPath>
+  <filter id="frost{uid}" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="11"/>
+  </filter>
+  <filter id="warp{uid}" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="2.4"/>
+    <feColorMatrix type="saturate" values="1.18"/>
+  </filter>
+  <linearGradient id="spec{uid}" x1="0" y1="0" x2="0.35" y2="1">
+    <stop offset="0" stop-color="{t['edge_top']}" stop-opacity="{t['rim_hi']}"/>
+    <stop offset=".45" stop-color="{t['edge_top']}" stop-opacity="{t['rim_lo']*.5:.3f}"/>
+    <stop offset="1" stop-color="{t['edge_bot']}" stop-opacity="{t['rim_lo']}"/>
+  </linearGradient>
+  <linearGradient id="hilite{uid}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="{t['glass']}" stop-opacity="{t['rim_hi']*0.9:.3f}"/>
+    <stop offset=".22" stop-color="{t['glass']}" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="sheen{uid}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="{t['glass']}" stop-opacity="{t['glass_a2']}"/>
+    <stop offset=".55" stop-color="{t['glass']}" stop-opacity="{t['glass_a']*.5:.3f}"/>
+    <stop offset="1" stop-color="{t['glass']}" stop-opacity="{t['glass_a']:.3f}"/>
+  </linearGradient>"""
+
+
+def glass_plate(t, uid, cx, cy, a, b, bg, rim=14, mag=1.055, bend=1.30):
+    """The plate itself: magnified frosted core, compressed rim, specular edge.
+
+    bg is the background markup, drawn twice — once bent gently through the
+    body of the lens, once hard through the rim. That second pass is what
+    stops this reading as a blurred rectangle.
+    """
+    outer = superellipse(cx, cy, a, b)
+    inner_hi = superellipse(cx, cy, a - 2.5, b - 2.5)
+    return f"""
+  <g clip-path="url(#core{uid})">
+    <g transform="{about(cx, cy, mag)}" filter="url(#frost{uid})">{bg}</g>
+  </g>
+  <g clip-path="url(#rim{uid})">
+    <g transform="{about(cx, cy, bend)}" filter="url(#warp{uid})">{bg}</g>
+  </g>
+  <path d="{outer}" fill="url(#sheen{uid})"/>
+  <path d="{inner_hi}" fill="none" stroke="url(#hilite{uid})" stroke-width="1.6"/>
+  <path d="{outer}" fill="none" stroke="url(#spec{uid})" stroke-width="1.5"/>"""
+
+
+def esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def chakra(t, cx, cy, r_in=62, r_out=168, spoke_deg=9.0):
+    """Sudarshana chakra whose 24 spokes are the 24 hours of his commit log.
+
+    Longest spoke = busiest hour. It is a wheel because of the name, and a
+    histogram because the wheel had to mean something.
+    """
+    peak = max(HOURS)
+    out = [f'<circle cx="{cx}" cy="{cy}" r="{r_out+16}" fill="none" '
+           f'stroke="{t["accent"]}" stroke-opacity=".28" stroke-width="1"/>',
+           f'<circle cx="{cx}" cy="{cy}" r="{r_in-12}" fill="none" '
+           f'stroke="{t["accent"]}" stroke-opacity=".22" stroke-width="1"/>']
+    for h, n in enumerate(HOURS):
+        mid = math.radians(-90 + h * 15.0)
+        half = math.radians(spoke_deg / 2)
+        length = r_in + (n / peak) * (r_out - r_in)
+        a0, a1 = mid - half, mid + half
+        pts = [(cx + r_in * math.cos(a0), cy + r_in * math.sin(a0)),
+               (cx + length * math.cos(a0), cy + length * math.sin(a0)),
+               (cx + length * math.cos(a1), cy + length * math.sin(a1)),
+               (cx + r_in * math.cos(a1), cy + r_in * math.sin(a1))]
+        d = "M{:.1f} {:.1f}L{:.1f} {:.1f}L{:.1f} {:.1f}L{:.1f} {:.1f}Z".format(
+            *[v for p in pts for v in p])
+        op = .30 + .62 * (n / peak)
+        col = t["accent_text"] if n == peak else t["accent"]
+        out.append(f'<path d="{d}" fill="{col}" fill-opacity="{op:.2f}"/>')
+    for h, lab in ((0, "00"), (6, "06"), (12, "12"), (18, "18")):
+        ang = math.radians(-90 + h * 15.0)
+        lx, ly = cx + (r_out + 36) * math.cos(ang), cy + (r_out + 36) * math.sin(ang)
+        out.append(f'<text x="{lx:.1f}" y="{ly+4:.1f}" font-family=\'{MONO}\' '
+                   f'font-size="13" fill="{t["ink4"]}" text-anchor="middle" '
+                   f'letter-spacing="1">{lab}</text>')
+    return "".join(out)
+
+
+def bg_field(t, w, h, blooms, grid=44, ribs=(), rings=()):
+    """The thing the glass has to bend.
+
+    Without hard edges behind it a lens renders as a blurred rectangle, so the
+    field carries deliberate structure: a measuring grid, soft accent blooms,
+    fat diagonal ribs, and superellipse rings that echo the plate's own shape.
+    The ribs are the tell — you can see them compress as they cross the rim.
+    """
+    g = [f'<rect width="{w}" height="{h}" fill="{t["paper"]}"/>']
+    for i, (bx, by, br) in enumerate(blooms):
+        g.append(f'<circle cx="{bx}" cy="{by}" r="{br}" fill="url(#bloom{i})"/>')
+    for x in range(0, w + 1, grid):
+        g.append(f'<line x1="{x}" y1="0" x2="{x}" y2="{h}" stroke="{t["grid"]}" '
+                 f'stroke-opacity="{t["grid_a"]}" stroke-width="1"/>')
+    for y in range(0, h + 1, grid):
+        g.append(f'<line x1="0" y1="{y}" x2="{w}" y2="{y}" stroke="{t["grid"]}" '
+                 f'stroke-opacity="{t["grid_a"]}" stroke-width="1"/>')
+    struct = []
+    for (x1, y1, x2, y2, wid, op, col) in ribs:
+        struct.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{t[col]}" '
+                      f'stroke-opacity="{op}" stroke-width="{wid}" stroke-linecap="round"/>')
+    for (rx, ry, rr, op) in rings:
+        struct.append(f'<circle cx="{rx}" cy="{ry}" r="{rr}" fill="none" '
+                      f'stroke="{t["accent_text"]}" stroke-opacity="{op}" stroke-width="1.6"/>')
+    g.extend(struct)
+    return "".join(g)
+
+
+def bloom_defs(t, blooms):
+    s = []
+    for i in range(len(blooms)):
+        s.append(f'<radialGradient id="bloom{i}"><stop offset="0" '
+                 f'stop-color="{t["accent"]}" stop-opacity="{t["bloom_a"]}"/>'
+                 f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0"/>'
+                 f'</radialGradient>')
+    return "".join(s)
+
+
+def head(w, h, title):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+            f'width="{w}" height="{h}" role="img" aria-label="{esc(title)}">'
+            f'<title>{esc(title)}</title>')
+
+
+RIBS_R = ((700, 520, 1062, 6, 27, .10, "accent"),
+          (862, 540, 1172, 58, 15, .07, "accent_text"))
+RIBS_L = ((28, 358, 332, -10, 29, .10, "accent"),
+          (142, 384, 424, 22, 15, .07, "accent_text"))
+RIBS_BANNER = ((758, 402, 1092, -22, 25, .09, "accent"),
+               (902, 392, 1182, 32, 14, .07, "accent_text"))
+
+
+def build_banner(t):
+    w, h = 1200, 380
+    cx, cy, a, b = 600, 190, 560, 154
+    blooms = [(210, 20, 400), (1010, 360, 390)]
+    rings = [(985, 190, 104, .16), (985, 190, 150, .12), (985, 190, 196, .08)]
+    bg = bg_field(t, w, h, blooms, ribs=RIBS_L + RIBS_BANNER, rings=rings)
+    s = [head(w, h, "Krishna Paikine — kalki-kgp"),
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, "B", cx, cy, a, b, rim=16), "</defs>",
+         f"<g>{bg}</g>",
+         glass_plate(t, "B", cx, cy, a, b, bg, rim=16, mag=1.05, bend=1.28)]
+    L = 96
+    s.append(
+        f'<text x="{L}" y="112" font-family=\'{MONO}\' font-size="15" '
+        f'letter-spacing="3.2" fill="{t["accent_text"]}">@kalki-kgp</text>'
+        f'<text x="{L}" y="188" font-family=\'{SANS}\' font-size="64" font-weight="700" '
+        f'letter-spacing="-2.4" fill="{t["ink"]}">Krishna Paikine</text>'
+        f'<line x1="{L}" y1="218" x2="{L+300}" y2="218" stroke="{t["accent"]}" '
+        f'stroke-opacity=".6" stroke-width="2"/>'
+        f'<text x="{L}" y="256" font-family=\'{SANS}\' font-size="19" '
+        f'fill="{t["ink2"]}">Analyst at Deloitte USI · IIT Kharagpur, EE ’26 · Hyderabad</text>'
+        f'<text x="{L}" y="288" font-family=\'{SANS}\' font-size="19" '
+        f'fill="{t["ink3"]}">I build the tools I got tired of doing by hand.</text>')
+    R = 1108
+    s.append(f'<line x1="930" y1="104" x2="930" y2="286" stroke="{t["ink"]}" '
+             f'stroke-opacity=".14" stroke-width="1"/>')
+    for i, (n, lab) in enumerate((("43", "PUBLIC REPOS"),
+                                  ("1,481", "CONTRIBUTIONS · 1 YR"),
+                                  ("202", "DAYS WITH A COMMIT"))):
+        y = 146 + i * 58
+        s.append(
+            f'<text x="{R}" y="{y}" font-family=\'{MONO}\' font-size="27" '
+            f'font-weight="600" text-anchor="end" fill="{t["ink"]}" '
+            f'style="font-variant-numeric:tabular-nums">{n}</text>'
+            f'<text x="{R}" y="{y+19}" font-family=\'{MONO}\' font-size="11" '
+            f'letter-spacing="1.3" text-anchor="end" fill="{t["ink4"]}">{lab}</text>')
+    return "".join(s) + "</svg>"
+
+
+def build_chakra_plate(t):
+    w, h = 1200, 520
+    cx, cy, a, b = 600, 260, 560, 224
+    blooms = [(300, 250, 380), (1090, 480, 360)]
+    bg = bg_field(t, w, h, blooms, ribs=RIBS_R)
+    s = [head(w, h, "Commit clock — when the commits land"),
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, "C", cx, cy, a, b, rim=16), "</defs>",
+         f"<g>{bg}</g>",
+         glass_plate(t, "C", cx, cy, a, b, bg, rim=16, mag=1.045, bend=1.24),
+         chakra(t, 336, 260)]
+    peak_h = HOURS.index(max(HOURS))
+    s.append(
+        f'<text x="336" y="256" font-family=\'{MONO}\' font-size="30" font-weight="600" '
+        f'text-anchor="middle" fill="{t["ink"]}" style="font-variant-numeric:tabular-nums">'
+        f'{peak_h:02d}:00</text>'
+        f'<text x="336" y="278" font-family=\'{MONO}\' font-size="13" letter-spacing="1.6" '
+        f'text-anchor="middle" fill="{t["ink4"]}">PEAK HOUR</text>')
+    X = 660
+    s.append(
+        f'<text x="{X}" y="150" font-family=\'{MONO}\' font-size="13.5" letter-spacing="3" '
+        f'fill="{t["accent_text"]}">COMMIT CLOCK</text>'
+        f'<text x="{X}" y="196" font-family=\'{SANS}\' font-size="34" font-weight="700" '
+        f'letter-spacing="-1" fill="{t["ink"]}">When the commits land</text>'
+        f'<text x="{X}" y="228" font-family=\'{SANS}\' font-size="16" fill="{t["ink3"]}">'
+        f'Twenty-four spokes, one per hour. Longest spoke wins.</text>')
+    day = sum(HOURS[11:20])
+    night = sum(HOURS[h] for h in (22, 23, 0, 1, 2, 3))
+    quiet_h = HOURS.index(min(HOURS))
+    rows = [("11:00 → 20:00", f"{100*day/HOURS_SAMPLE:.1f}%"),
+            ("22:00 → 04:00", f"{100*night/HOURS_SAMPLE:.1f}%"),
+            (f"busiest hour · {peak_h:02d}:00", f"{max(HOURS)}"),
+            (f"quietest hour · {quiet_h:02d}:00", f"{min(HOURS)}")]
+    for i, (k, v) in enumerate(rows):
+        y = 280 + i * 34
+        s.append(
+            f'<line x1="{X}" y1="{y+8}" x2="1104" y2="{y+8}" stroke="{t["ink"]}" '
+            f'stroke-opacity=".10" stroke-width="1"/>'
+            f'<text x="{X}" y="{y}" font-family=\'{MONO}\' font-size="15.5" '
+            f'fill="{t["ink2"]}">{k}</text>'
+            f'<text x="1104" y="{y}" font-family=\'{MONO}\' font-size="15.5" font-weight="600" '
+            f'text-anchor="end" fill="{t["ink"]}" '
+            f'style="font-variant-numeric:tabular-nums">{v}</text>')
+    s.append(
+        f'<text x="{X}" y="442" font-family=\'{MONO}\' font-size="13" fill="{t["ink4"]}">'
+        f'{COMMITS_INDEXED:,} commits indexed · last {HOURS_SAMPLE:,} charted · local time</text>')
+    return "".join(s) + "</svg>"
+
+
+def build_stack(t):
+    w, h = 1200, 270
+    cx, cy, a, b = 600, 135, 560, 109
+    blooms = [(240, 270, 340), (1000, 0, 360)]
+    bg = bg_field(t, w, h, blooms, ribs=((702, 302, 1004, -42, 23, .10, "accent"),
+                                         (842, 312, 1124, -12, 14, .07, "accent_text"),
+                                         (58, 292, 302, -32, 21, .09, "accent")))
+    s = [head(w, h, "Language mass across 43 repositories"),
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, "S", cx, cy, a, b, rim=14),
+         '<clipPath id="barclip"><rect x="80" y="108" width="1040" height="44" rx="9"/></clipPath>',
+         "</defs>",
+         f"<g>{bg}</g>",
+         glass_plate(t, "S", cx, cy, a, b, bg, rim=14, mag=1.04, bend=1.22)]
+    s.append(
+        f'<text x="80" y="72" font-family=\'{MONO}\' font-size="13.5" letter-spacing="3" '
+        f'fill="{t["accent_text"]}">LANGUAGE MASS</text>'
+        f'<text x="1120" y="72" font-family=\'{MONO}\' font-size="13" text-anchor="end" '
+        f'fill="{t["ink4"]}" style="font-variant-numeric:tabular-nums">'
+        f'{LANG_TOTAL_BYTES:,} bytes · {LANG_REPO_COUNT} repos · weighed, not counted</text>')
+    x = 80.0
+    seg = []
+    for name, pct, col in LANGS:
+        wseg = 1040 * pct / 100.0
+        seg.append(f'<rect x="{x:.2f}" y="108" width="{wseg:.2f}" height="44" fill="{col}" '
+                   f'fill-opacity=".93"/>')
+        if wseg > 100:
+            seg.append(f'<text x="{x+14:.2f}" y="136" font-family=\'{MONO}\' font-size="13" '
+                       f'font-weight="600" fill="{t["on_lang"]}">{name} {pct:.1f}%</text>')
+        x += wseg
+    s.append(f'<g clip-path="url(#barclip)">{"".join(seg)}</g>')
+    lx = 80.0
+    for name, pct, col in LANGS:
+        label = f"{name} {pct:.1f}%"
+        s.append(f'<rect x="{lx:.0f}" y="186" width="9" height="9" rx="2" fill="{col}"/>'
+                 f'<text x="{lx+16:.0f}" y="195" font-family=\'{MONO}\' font-size="13.5" '
+                 f'fill="{t["ink2"]}" style="font-variant-numeric:tabular-nums">{label}</text>')
+        lx += 16 + len(label) * 8.15 + 14
+    return "".join(s) + "</svg>"
+
+
+TOKENS_TEMPLATE = """/* Hallmark · genre: atmospheric · macrostructure: Marquee Hero
+ * theme: studied-DNA (source: droppy-code/website/assets/css/site.css — own work)
+ *        re-hued from the profile picture: its dominant red carries 27%% of the image
+ * accent %(accent)s = oklch(%(aL).1f%% %(aC).3f %(aH).1f) — THE one variable
+ * display: system sans 700 · body: system sans 400 · figures: system mono
+ * axes: dark paper / geometric-sans display / warm accent
+ * enrichment: Tier A hand-built SVG (superellipse lens, no raster, no library)
+ * nav: none · footer: Ft2 inline single line — the medium is a README
+ * deliberate deviation: atmospheric bans glassmorphism. Overridden at the author's
+ * request; the glass here is refraction (magnified core, compressed rim), not a
+ * blurred card.
+ *
+ * GENERATED by .github/scripts/build-assets.py — do not hand-edit.
+ * Re-theme everything:  python3 .github/scripts/build-assets.py "#4f9cff"
+ */
+
+:root {
+  --color-paper:        %(d_paper)s;
+  --color-paper-2:      %(d_well)s;
+  --color-paper-3:      %(d_raised)s;
+
+  --color-ink:          %(d_ink)s;
+  --color-ink-2:        %(d_ink2)s;
+  --color-ink-3:        %(d_ink3)s;
+  --color-ink-4:        %(d_ink4)s;
+
+  --color-accent:       %(d_accent)s;
+  --color-accent-text:  %(d_accent_text)s;
+  --color-accent-ink:   %(d_on_lang)s;   /* text that sits ON an accent fill */
+
+  /* language ramp — fanned around the accent hue; every labelled step is
+     solved to clear 4.6:1 against --color-accent-ink */
+  --lang-1: %(r0)s;  --lang-2: %(r1)s;  --lang-3: %(r2)s;  --lang-4: %(r3)s;
+  --lang-5: %(r4)s;  --lang-6: %(r5)s;  --lang-7: %(r6)s;  --lang-8: %(r7)s;
+
+  /* glass — the lens, not a frosted card */
+  --glass-fill:         rgba(255, 255, 255, .055);
+  --glass-fill-strong:  rgba(255, 255, 255, .085);
+  --glass-edge-top:     rgba(255, 255, 255, .42);
+  --glass-edge-bottom:  rgba(255, 255, 255, .10);
+  --glass-core-mag:     1.05;   /* background scale through the body of the lens */
+  --glass-rim-bend:     1.28;   /* background scale through the rim — the bend */
+  --glass-frost:        11px;   /* feGaussianBlur stdDeviation on the core */
+  --glass-power:        6;      /* superellipse exponent: |x|^6 + |y|^6 = 1 */
+
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                  "Helvetica Neue", Arial, sans-serif;
+  --font-body:    var(--font-display);
+  --font-mono:    ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono",
+                  Menlo, Consolas, monospace;
+
+  --text-display: 64px;
+  --text-2xl:     34px;
+  --text-xl:      27px;
+  --text-lg:      19px;
+  --text-base:    16px;
+  --text-sm:      14px;
+  --text-xs:      12px;
+  --text-label:   13px;   /* floor: a 1200px plate scales to ~360px on a phone */
+
+  --space-xs:   8px;
+  --space-sm:  16px;
+  --space-md:  24px;
+  --space-lg:  40px;
+  --space-xl:  64px;
+  --space-2xl: 96px;
+
+  --radius-sm:  8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --rule-hairline: %(d_ink4)s;
+  --rule-accent:   %(d_accent)s;
+
+  --ease-out:    cubic-bezier(.16, 1, .3, 1);
+  --ease-in:     cubic-bezier(.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --dur-fast:  150ms;
+  --dur-base:  300ms;
+  --dur-slow:  600ms;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-paper:       %(l_paper)s;
+    --color-paper-2:     %(l_well)s;
+    --color-paper-3:     %(l_raised)s;
+    --color-ink:         %(l_ink)s;
+    --color-ink-2:       %(l_ink2)s;
+    --color-ink-3:       %(l_ink3)s;
+    --color-ink-4:       %(l_ink4)s;
+    --color-accent:      %(l_accent)s;
+    --color-accent-text: %(l_accent_text)s;
+    --glass-fill:        rgba(255, 255, 255, .42);
+    --glass-fill-strong: rgba(255, 255, 255, .55);
+    --glass-edge-top:    rgba(255, 255, 255, .95);
+    --glass-edge-bottom: %(l_ink4)s;
+    --rule-hairline:     %(l_ink4)s;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-paper: %(d_paper)s; --color-paper-2: %(d_well)s; --color-paper-3: %(d_raised)s;
+  --color-ink: %(d_ink)s; --color-ink-2: %(d_ink2)s; --color-ink-3: %(d_ink3)s;
+  --color-ink-4: %(d_ink4)s; --color-accent: %(d_accent)s;
+  --color-accent-text: %(d_accent_text)s;
+}
+"""
+
+
+def write_tokens_css():
+    """Keep the token file honest — it is derived from the same theme the plates
+    are drawn from, so it can never drift into describing colours nothing uses."""
+    L, C, H = rgb_to_oklch(hex_to_rgb(ACCENT))
+    v = dict(accent=ACCENT, aL=L * 100, aC=C, aH=H)
+    for pre, t in (("d_", DARK), ("l_", LIGHT)):
+        for k in ("paper", "well", "raised", "ink", "ink2", "ink3", "ink4",
+                  "accent", "accent_text", "on_lang"):
+            v[pre + k] = t[k]
+    for i, c in enumerate(LANG_RAMP):
+        v[f"r{i}"] = c
+    path = os.path.join(OUT, "tokens.css")
+    with open(path, "w") as f:
+        f.write(TOKENS_TEMPLATE % v)
+    print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+
+
+def main():
+    global ACCENT, DARK, LIGHT, LANG_RAMP, LANGS
+    if len(sys.argv) > 1:
+        ACCENT = sys.argv[1] if sys.argv[1].startswith("#") else "#" + sys.argv[1]
+        DARK = build_theme(ACCENT, dark=True)
+        LIGHT = build_theme(ACCENT, dark=False)
+        LANG_RAMP = build_lang_ramp(ACCENT, DARK["on_lang"])
+        LANGS = [(n, p, LANG_RAMP[i]) for i, (n, p) in enumerate(LANG_SHARES)]
+
+    L, C, H = rgb_to_oklch(hex_to_rgb(ACCENT))
+    print(f"accent {ACCENT}  ->  oklch({L*100:.1f}% {C:.3f} {H:.1f})")
+    for label, t in (("dark ", DARK), ("light", LIGHT)):
+        print(f"  {label}  paper {t['paper']}  ink {t['ink']}  "
+              f"accent {t['accent']}  accent-text {t['accent_text']}  "
+              f"[{contrast(hex_to_rgb(t['accent_text']), t['_surface']):.2f}:1]")
+    print("  ramp   " + " ".join(LANG_RAMP))
+    print()
+    os.makedirs(OUT, exist_ok=True)
+    write_tokens_css()
+    for suffix, t in (("dark", DARK), ("light", LIGHT)):
+        for name, fn in (("banner", build_banner),
+                         ("commit-clock", build_chakra_plate),
+                         ("language-mass", build_stack)):
+            path = os.path.join(OUT, f"{name}-{suffix}.svg")
+            with open(path, "w") as f:
+                f.write(fn(t))
+            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+        for spec in CARDS:
+            path = os.path.join(OUT, f"card-{spec['slug']}-{suffix}.svg")
+            with open(path, "w") as f:
+                f.write(build_card(t, spec))
+            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+
+
+
+
+# ---------------------------------------------------------------- project cards
+# Marks are drawn, not borrowed: one stroke weight, one 22x22 box, each glyph
+# saying something true about the repo. No icon library, no emoji.
+
+def mark(t, kind, x, y, s=22):
+    x, y = round(x), round(y)
+    """22x22 glyph anchored at its top-left."""
+    a, w = t["accent_text"], 1.8
+    o = f'fill="none" stroke="{a}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"'
+    if kind == "blade":          # a page with its corner cut away, and the offcut
+        return (f'<path d="M{x+2} {y+4}h{s-12}l{5} {5}v{s-9}h-{s-7}z" {o}/>'
+                f'<path d="M{x+s-9} {y+1}l{5} {5}h-{5}z" {o} stroke-opacity=".85"/>')
+    if kind == "socket":         # a bubble with tool ports on its edge
+        return (f'<path d="M{x+2} {y+4}h{s-9}v{s-11}h-{s-9}z" {o}/>'
+                f'<path d="M{x+2} {y+13}l-{0} {5}l{5} -{5}" {o}/>'
+                f'<path d="M{x+s-6} {y+6}h4M{x+s-6} {y+10}h4M{x+s-6} {y+14}h4" {o}/>')
+    if kind == "prompt":         # a bubble holding a shell caret
+        return (f'<path d="M{x+2} {y+3}h{s-4}v{s-9}h-{s-11}l-{5} {5}z" {o}/>'
+                f'<path d="M{x+6} {y+7}l3 3l-3 3" {o}/><path d="M{x+12} {y+13}h5" {o}/>')
+    if kind == "bridge":         # two devices, one arc between them
+        return (f'<path d="M{x+1} {y+13}h6v7h-6z" {o}/><path d="M{x+s-7} {y+13}h6v7h-6z" {o}/>'
+                f'<path d="M{x+4} {y+10}q{s/2-4} -{11} {s-8} 0" {o}/>')
+    if kind == "finder":         # QR finder brackets
+        return (f'<path d="M{x+1} {y+7}v-6h6M{x+s-1} {y+7}v-6h-6" {o}/>'
+                f'<path d="M{x+1} {y+s-7}v6h6M{x+s-1} {y+s-7}v6h-6" {o}/>'
+                f'<path d="M{x+8} {y+11}h6v-3" {o} stroke-opacity=".75"/>')
+    if kind == "wave":           # spoken audio
+        return "".join(
+            f'<path d="M{x+2+i*4} {y+11-h2}v{h2*2}" {o}/>'
+            for i, h2 in enumerate((3, 7, 10, 6, 4, 8)))
+    return ""
+
+
+def card_metrics(spec):
+    """Derive the plate height from what the card actually holds, so a one-line
+    card is not padded out to a three-line card's box."""
+    w = spec["w"]
+    wide = w > 600
+    pad = 44 if wide else 38
+    name_size = 30 if wide else 22
+    body_size = 15 if wide else 13.5
+    mark_size = 26 if wide else 22
+    top = 40 if wide else 36
+    baseline = top + (14 if wide else 14)
+    first = baseline + (38 if wide else 32)
+    step = body_size + 7
+    last = first + (len(spec["lines"]) - 1) * step
+    rule_y = last + 20
+    foot_y = rule_y + 22
+    h = foot_y + pad - 10
+    return dict(w=w, h=h, pad=pad, wide=wide, name_size=name_size, body_size=body_size,
+                mark_size=mark_size, baseline=baseline, first=first, step=step,
+                rule_y=rule_y, foot_y=foot_y)
+
+
+def build_card(t, spec):
+    """One project, one plate. `spec` carries only things I verified."""
+    m = card_metrics(spec)
+    w, h, pad = m["w"], m["h"], m["pad"]
+    cx, cy = w / 2, h / 2
+    a, b = cx - 15, cy - 14
+    blooms = [(w * .12, h * 1.02, w * .52), (w * .95, -h * .12, w * .48)]
+    ribs = ((w * .62, h * 1.5, w * 1.02, -h * .35, w * .045, .10, "accent"),
+            (w * .80, h * 1.6, w * 1.12, -h * .10, w * .026, .07, "accent_text"))
+    bg = bg_field(t, int(w), int(h), blooms, grid=38, ribs=ribs)
+    uid = spec["uid"]
+    s = [head(int(w), int(h), spec["alt"]),
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, uid, cx, cy, a, b, rim=12), "</defs>",
+         f"<g>{bg}</g>",
+         glass_plate(t, uid, cx, cy, a, b, bg, rim=12, mag=1.04, bend=1.20)]
+
+    ms, ns = m["mark_size"], m["name_size"]
+    # centre the glyph on the name's cap height, not on its baseline
+    s.append(mark(t, spec["mark"], pad, m["baseline"] - 0.355 * ns - ms / 2, ms))
+    s.append(
+        f'<text x="{pad + ms + 12}" y="{m["baseline"]}" font-family=\'{SANS}\' '
+        f'font-size="{ns}" font-weight="700" letter-spacing="-.6" '
+        f'fill="{t["ink"]}">{esc(spec["name"])}</text>')
+    ly = m["first"]
+    for line in spec["lines"]:
+        s.append(f'<text x="{pad}" y="{ly:.1f}" font-family=\'{SANS}\' '
+                 f'font-size="{m["body_size"]}" fill="{t["ink2"]}">{esc(line)}</text>')
+        ly += m["step"]
+    s.append(f'<line x1="{pad}" y1="{m["rule_y"]:.1f}" x2="{w - pad}" y2="{m["rule_y"]:.1f}" '
+             f'stroke="{t["ink"]}" stroke-opacity=".12" stroke-width="1"/>')
+    s.append(f'<text x="{pad}" y="{m["foot_y"]:.1f}" font-family=\'{MONO}\' font-size="12" '
+             f'fill="{t["ink3"]}">{esc(spec["stack"])}</text>')
+    s.append(f'<text x="{w - pad}" y="{m["foot_y"]:.1f}" font-family=\'{MONO}\' font-size="12" '
+             f'letter-spacing="1.2" text-anchor="end" fill="{t["accent_text"]}">'
+             f'{esc(spec["tag"])}</text>')
+    return "".join(s) + "</svg>"
+
+
+CARDS = [
+    dict(slug="paperknife", uid="P1", w=900, mark="blade", name="PaperKnife",
+         lines=["Merge, split, compress, sign, encrypt and convert PDFs entirely in the browser.",
+                "No file is ever uploaded, and the whole thing works with the network off."],
+         stack="TypeScript · React · Vite · Capacitor", tag="LIVE · 16 ★",
+         alt="PaperKnife — merge, split, compress, sign, encrypt and convert PDFs entirely "
+             "in the browser. No file is ever uploaded and it works offline. TypeScript, "
+             "React, Vite, Capacitor. Live, 16 stars."),
+    dict(slug="whatsapp-mcp", uid="P2", w=440, mark="socket", name="whatsapp-mcp",
+         lines=["Real tools against WhatsApp on macOS:",
+                "search contacts, read the local message",
+                "DB, send and schedule."],
+         stack="Python · MCP · Node", tag="MCP SERVER",
+         alt="whatsapp-mcp — real tools against WhatsApp on macOS: search contacts, read the "
+             "local message database, send and schedule. Python, MCP, Node."),
+    dict(slug="whatsapp-agent-cli", uid="P3", w=440, mark="prompt",
+         name="whatsapp-agent-cli",
+         lines=["Claude Code or Codex behind a WhatsApp",
+                "number. Per-chat sessions, voice notes,",
+                "vision. Self-hosted, not an API wrapper."],
+         stack="Python · Node", tag="ON PYPI",
+         alt="whatsapp-agent-cli — Claude Code or Codex behind a WhatsApp number. Per-chat "
+             "sessions, voice notes, vision. Self-hosted, not an API wrapper. On PyPI."),
+    dict(slug="linkit", uid="P4", w=440, mark="bridge", name="Linkit",
+         lines=["Files, text and links between an Android",
+                "phone and a Mac over the LAN. Signed",
+                "pairing, no cloud hop, no account."],
+         stack="SwiftUI · Jetpack Compose", tag="MAC + ANDROID",
+         alt="Linkit — files, text and links between an Android phone and a Mac over the LAN. "
+             "Signed pairing, no cloud hop, no account. SwiftUI menu bar app and Jetpack "
+             "Compose client."),
+    dict(slug="remote-terminal", uid="P5", w=440, mark="finder", name="remote-terminal",
+         lines=["Your terminal in any browser. Scan a QR,",
+                "get a tmux-backed session that survives",
+                "the tab closing."],
+         stack="JavaScript · tmux", tag="ON NPM",
+         alt="remote-terminal — your terminal in any browser. Scan a QR code, get a tmux-backed "
+             "session that survives the tab closing. JavaScript and tmux. Published to npm as "
+             "terminal-connect."),
+    dict(slug="callmind", uid="P6", w=900, mark="wave", name="callmind",
+         lines=["An Android assistant for calls and conversations, so I stop losing what was "
+                "said on them."],
+         stack="Kotlin · Android", tag="ANDROID",
+         alt="callmind — an Android assistant for calls and conversations, so I stop losing "
+             "what was said on them. Kotlin."),
+]
+
+
+if __name__ == "__main__":
+    main()
