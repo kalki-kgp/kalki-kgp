@@ -1,10 +1,10 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-  <img src="assets/banner-light.svg" alt="Krishna Paikine — kalki-kgp. Analyst at Deloitte USI, IIT Kharagpur EE 2026, Hyderabad.">
+  <img src="assets/banner-light.svg" width="100%" alt="Krishna Paikine — kalki-kgp. Analyst at Deloitte USI, IIT Kharagpur EE 2026, Hyderabad. 43 public repos, 1,481 contributions in a year, 202 days with a commit.">
 </picture>
 
-[paperknife.app](https://paperknife.app) · [@kalki_kgp](https://x.com/kalki_kgp) · [LinkedIn](https://www.linkedin.com/in/krishnapaikine) · [Instagram](https://www.instagram.com/krishnabewildin/)
+<a href="https://paperknife.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/chip-paperknife-app-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/chip-paperknife-app-light.svg"><img src="assets/chip-paperknife-app-light.svg" width="24.5%" alt="paperknife.app — live site"></picture></a><a href="https://x.com/kalki_kgp"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/chip-x-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/chip-x-light.svg"><img src="assets/chip-x-light.svg" width="24.5%" alt="@kalki_kgp on X"></picture></a><a href="https://www.linkedin.com/in/krishnapaikine"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/chip-linkedin-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/chip-linkedin-light.svg"><img src="assets/chip-linkedin-light.svg" width="24.5%" alt="Krishna Paikine on LinkedIn"></picture></a><a href="https://www.instagram.com/krishnabewildin/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/chip-instagram-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/chip-instagram-light.svg"><img src="assets/chip-instagram-light.svg" width="24.5%" alt="krishnabewildin on Instagram"></picture></a>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/panel-now-dark.svg">
@@ -26,21 +26,17 @@
 
 <a href="https://github.com/kalki-kgp/callmind"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-callmind-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/card-callmind-light.svg"><img src="assets/card-callmind-light.svg" width="100%" alt="callmind — an Android assistant for calls and conversations, so I stop losing what was said on them. Kotlin."></picture></a>
 
-Each plate links to its repo. [paperknife.app](https://paperknife.app) is the only one with a live site; [whatsapp-agent-cli](https://pypi.org/project/whatsapp-agent-cli/) is on PyPI and [remote-terminal](https://www.npmjs.com/package/terminal-connect) is on npm as `terminal-connect`.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/commit-clock-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/commit-clock-light.svg">
-  <img src="assets/commit-clock-light.svg" alt="Commit clock: 24 spokes, one per hour of the day, sized by how many commits land in each. Peak hour 15:00 with 82 of the last 1,000 commits. 62.3 percent land between 11:00 and 20:00; 11.0 percent between 22:00 and 04:00.">
+  <img src="assets/commit-clock-light.svg" width="100%" alt="Commit clock: 24 spokes, one per hour of the day, sized by how many commits land in each. Peak hour 15:00 with 82 of the last 1,000 commits. 62.3 percent land between 11:00 and 20:00; 11.0 percent between 22:00 and 04:00.">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/language-mass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/language-mass-light.svg">
-  <img src="assets/language-mass-light.svg" alt="Language mass across 43 repositories, weighed in bytes rather than counted in repos: Python 22.7%, Swift 22.4%, TypeScript 17.5%, HTML 11.9%, JavaScript 6.1%, Kotlin 5.8%, C# 5.2%, other 8.4%, of 12,212,238 bytes total.">
+  <img src="assets/language-mass-light.svg" width="100%" alt="Language mass across 43 repositories, weighed in bytes rather than counted in repos: Python 22.7%, Swift 22.4%, TypeScript 17.5%, HTML 11.9%, JavaScript 6.1%, Kotlin 5.8%, C# 5.2%, other 8.4%, of 12,212,238 bytes total.">
 </picture>
-
-Both plates are drawn from the API, not from a card service — see [`.github/scripts/build-assets.py`](.github/scripts/build-assets.py). The clock is a wheel because of the name and a histogram because the wheel had to mean something.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/panel-before-dark.svg">
@@ -48,4 +44,8 @@ Both plates are drawn from the API, not from a card service — see [`.github/sc
   <img src="assets/panel-before-light.svg" width="100%" alt="Before — Gold at Inter IIT Tech Meet 13.0, development team on the FedEx problem statement. Neosophical Labs, founding-team engineer, HRMS automation for UK enterprise clients. FruitBowl Digital Media, SWE intern: voice agents on LiveKit, vLLM serving, RAG, Kubernetes. Pixel Chutney, AI engineer intern: media research agents and Instagram marketing automation. Python, Swift, TypeScript and Kotlin in roughly that order by weight. FastAPI and Next.js when there's a server, SwiftUI and Compose when there isn't. Postgres, Redis, Docker, AWS.">
 </picture>
 
-*Fastest way to reach me is [@kalki_kgp](https://x.com/kalki_kgp). If something here is broken, open an issue — I'd rather know.*
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/panel-close-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/panel-close-light.svg">
+  <img src="assets/panel-close-light.svg" width="100%" alt="Fastest way to reach me is @kalki_kgp on X. If something here is broken, open an issue — I'd rather know. Every plate on this page is generated from the GitHub API by .github/scripts/build-assets.py; one variable sets the colour.">
+</picture>

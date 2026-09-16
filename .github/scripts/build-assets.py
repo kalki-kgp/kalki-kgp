@@ -514,8 +514,8 @@ def build_chakra_plate(t):
 
 
 def build_stack(t):
-    w, h = 1200, 270
-    cx, cy, a, b = 600, 135, 560, 109
+    w, h = 1200, 300
+    cx, cy, a, b = 600, 150, 560, 124
     blooms = [(240, 270, 340), (1000, 0, 360)]
     bg = bg_field(t, w, h, blooms, ribs=((702, 302, 1004, -42, 23, .10, "accent"),
                                          (842, 312, 1124, -12, 14, .07, "accent_text"),
@@ -532,7 +532,9 @@ def build_stack(t):
         f'fill="{t["accent_text"]}">LANGUAGE MASS</text>'
         f'<text x="1120" y="72" font-family=\'{MONO}\' font-size="13" text-anchor="end" '
         f'fill="{t["ink4"]}" style="font-variant-numeric:tabular-nums">'
-        f'{LANG_TOTAL_BYTES:,} bytes · {LANG_REPO_COUNT} repos · weighed, not counted</text>')
+        f'{LANG_TOTAL_BYTES:,} bytes · {LANG_REPO_COUNT} repos · weighed, not counted</text>'
+        f'<text x="80" y="242" font-family=\'{MONO}\' font-size="13" fill="{t["ink4"]}">'
+        f'drawn from the API, not a card service · .github/scripts/build-assets.py</text>')
     x = 80.0
     seg = []
     for name, pct, col in LANGS:
@@ -713,6 +715,11 @@ def main():
             path = os.path.join(OUT, f"panel-{spec['slug']}-{suffix}.svg")
             with open(path, "w") as f:
                 f.write(build_panel(t, spec))
+            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+        for spec in CHIPS:
+            path = os.path.join(OUT, f"chip-{spec['slug']}-{suffix}.svg")
+            with open(path, "w") as f:
+                f.write(build_chip(t, spec))
             print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
         for spec in CARDS:
             path = os.path.join(OUT, f"card-{spec['slug']}-{suffix}.svg")
@@ -921,10 +928,13 @@ def build_panel(t, spec):
 
     # lay the type out first so the plate is exactly as tall as it needs to be
     y, items = 74, []
-    items.append(("head", pad, y, spec["heading"], None))
-    y += 22
-    items.append(("rule", pad, y, None, None))
-    y += 44
+    if spec["heading"]:
+        items.append(("head", pad, y, spec["heading"], None))
+        y += 22
+        items.append(("rule", pad, y, None, None))
+        y += 44
+    else:
+        y = 58
     for block in spec["blocks"]:
         if block[0] == "para":
             for i, line in enumerate(wrap(block[1], b_size, measure)):
@@ -1002,6 +1012,54 @@ PANELS = [
            "when there's a server, SwiftUI and Compose when there isn't. Postgres, Redis, "
            "Docker, AWS."),
 ]
+
+
+
+
+# ---------------------------------------------------------------- link chips
+# A line of prose can hold several links; an image can hold one. So each
+# destination becomes its own small plate, wrapped in its own <a>. That is the
+# only way to keep the field continuous across a row of links.
+
+def build_chip(t, spec):
+    w, h = 300, 76
+    cx, cy, a, b = w / 2, h / 2, w / 2 - 16, h / 2 - 15
+    blooms = [(w * .2, h * 1.3, 190), (w * .85, -18, 170)]
+    bg = bg_field(t, w, h, blooms, grid=30,
+                  ribs=((190, 150, 330, -40, 16, .10, "accent"),))
+    uid = spec["uid"]
+    s = [head(w, h, spec["alt"]),
+         "<defs>", bloom_defs(t, blooms), glass_defs(t, uid, cx, cy, a, b, rim=9),
+         fade_defs(uid, w, h, cy - b, cx - a), "</defs>",
+         f'<g mask="url(#fade{uid})">{bg}</g>',
+         glass_plate(t, uid, cx, cy, a, b, bg, rim=9, mag=1.035, bend=1.18)]
+    s.append(f'<circle cx="42" cy="{cy}" r="4" fill="{t["accent"]}"/>')
+    s.append(f'<text x="60" y="{cy + 7}" font-family=\'{MONO}\' font-size="19" '
+             f'letter-spacing=".4" fill="{t["ink"]}">{esc(spec["label"])}</text>')
+    return "".join(s) + "</svg>"
+
+
+CHIPS = [
+    dict(slug="paperknife-app", uid="H1", label="paperknife.app",
+         href="https://paperknife.app", alt="paperknife.app — live site"),
+    dict(slug="x", uid="H2", label="@kalki_kgp",
+         href="https://x.com/kalki_kgp", alt="@kalki_kgp on X"),
+    dict(slug="linkedin", uid="H3", label="LinkedIn",
+         href="https://www.linkedin.com/in/krishnapaikine", alt="Krishna Paikine on LinkedIn"),
+    dict(slug="instagram", uid="H4", label="Instagram",
+         href="https://www.instagram.com/krishnabewildin/", alt="krishnabewildin on Instagram"),
+]
+
+PANELS.append(dict(
+    slug="close", uid="N3", heading="", bloom_y=260, blocks=[
+        ("para", "Fastest way to reach me is @kalki_kgp. If something here is broken, "
+                 "open an issue — I'd rather know."),
+        ("para", "Every plate on this page is generated from the GitHub API by "
+                 ".github/scripts/build-assets.py. One variable sets the colour."),
+    ],
+    alt="Fastest way to reach me is @kalki_kgp on X. If something here is broken, open "
+        "an issue — I'd rather know. Every plate on this page is generated from the "
+        "GitHub API by .github/scripts/build-assets.py; one variable sets the colour."))
 
 
 if __name__ == "__main__":
