@@ -756,6 +756,10 @@ def mark(t, kind, x, y, s=22):
         return (f'<path d="M{x+1} {y+7}v-6h6M{x+s-1} {y+7}v-6h-6" {o}/>'
                 f'<path d="M{x+1} {y+s-7}v6h6M{x+s-1} {y+s-7}v6h-6" {o}/>'
                 f'<path d="M{x+8} {y+11}h6v-3" {o} stroke-opacity=".75"/>')
+    if kind == "clip":           # a clipboard with a stack of lines on it
+        return (f'<path d="M{x+3} {y+4}h{s-6}v{s-5}h-{s-6}z" {o}/>'
+                f'<path d="M{x+8} {y+1}h{s-16}v5h-{s-16}z" {o}/>'
+                f'<path d="M{x+7} {y+11}h{s-14}M{x+7} {y+15}h{s-17}" {o} stroke-opacity=".75"/>')
     if kind == "wave":           # spoken audio
         return "".join(
             f'<path d="M{x+2+i*4} {y+11-h2}v{h2*2}" {o}/>'
@@ -855,14 +859,13 @@ CARDS = [
          alt="Linkit — files, text and links between an Android phone and a Mac over the LAN. "
              "Signed pairing, no cloud hop, no account. SwiftUI menu bar app and Jetpack "
              "Compose client."),
-    dict(slug="remote-terminal", uid="P5", w=440, mark="finder", name="remote-terminal",
-         lines=["Your terminal in any browser. Scan a QR,",
-                "get a tmux-backed session that survives",
-                "the tab closing."],
-         stack="JavaScript · tmux", tag="ON NPM",
-         alt="remote-terminal — your terminal in any browser. Scan a QR code, get a tmux-backed "
-             "session that survives the tab closing. JavaScript and tmux. Published to npm as "
-             "terminal-connect."),
+    dict(slug="stash", uid="P5", w=440, mark="clip", name="Stash",
+         lines=["Clipboard history for macOS that stays",
+                "small. About 18 MB of memory on a history",
+                "where Maccy sat at 1 GB."],
+         stack="Swift · AppKit · SQLite", tag="v1.0.1 · MACOS",
+         alt="Stash — clipboard history for macOS that stays small. About 18 MB of memory on "
+             "a history where Maccy sat at 1 GB. Swift, AppKit, SQLite. Version 1.0.1 for macOS."),
     dict(slug="callmind", uid="P6", w=900, mark="wave", name="callmind",
          lines=["An Android assistant for calls and conversations, so I stop losing what was "
                 "said on them."],
