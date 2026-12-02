@@ -16,29 +16,29 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets")
 
 # ---------------------------------------------------------------- measured data
 DATA_NOTES = """
-languages   : sum of GET /repos/kalki-kgp/{repo}/languages over 43 non-fork repos
-              = 12,212,238 bytes  (2026-09-16)
+languages   : sum of GET /repos/kalki-kgp/{repo}/languages over 42 public non-fork
+              repos = 12,015,143 bytes  (2026-12-03)
 commit hours: literal local hour of authorship, 1,000 most recent commits
-              indexed by GET /search/commits?q=author:kalki-kgp (2,288 total)
-contributions: GraphQL contributionsCollection, trailing 12 months (2026-09-16)
+              indexed by GET /search/commits?q=author:kalki-kgp (2,495 total)
+contributions: GraphQL contributionsCollection, trailing 12 months (2026-12-03)
 """
 
-LANG_SHARES = (("Python", 22.66), ("Swift", 22.44), ("TypeScript", 17.54),
-               ("HTML", 11.86), ("JavaScript", 6.07), ("Kotlin", 5.75),
-               ("C#", 5.25), ("Other", 8.43))
-LANG_TOTAL_BYTES = 12_212_238
-LANG_REPO_COUNT = 43
+LANG_SHARES = (("Swift", 39.12), ("TypeScript", 12.97), ("HTML", 12.81),
+               ("Kotlin", 10.93), ("Python", 9.12), ("C#", 4.71),
+               ("JavaScript", 3.98), ("Other", 6.36))
+LANG_TOTAL_BYTES = 12_015_143
+LANG_REPO_COUNT = 42
 
 # index 0..23 = local hour of commit
-HOURS = [7, 11, 10, 10, 33, 8, 19, 14, 13, 42, 51, 81,
-         78, 63, 64, 82, 68, 47, 70, 70, 50, 37, 60, 12]
+HOURS = [22, 33, 29, 34, 46, 20, 29, 22, 12, 21, 42, 81,
+         58, 53, 75, 47, 72, 55, 61, 42, 26, 38, 51, 31]
 HOURS_SAMPLE = 1000
-COMMITS_INDEXED = 2288
+COMMITS_INDEXED = 2495
 
-CONTRIB_YEAR = 1481
-ACTIVE_DAYS = 202
-DAYS_TRACKED = 368
-REPOS_TOUCHED = 32
+CONTRIB_YEAR = 1492
+ACTIVE_DAYS = 210
+DAYS_TRACKED = 369
+REPOS_TOUCHED = 43
 
 # ---------------------------------------------------------------- design tokens
 #
@@ -431,7 +431,7 @@ def build_banner(t):
     blooms = [(210, 20, 400), (1010, 360, 390)]
     rings = [(985, 190, 104, .16), (985, 190, 150, .12), (985, 190, 196, .08)]
     bg = bg_field(t, w, h, blooms, ribs=RIBS_L + RIBS_BANNER, rings=rings)
-    s = [head(w, h, "Krishna Paikine — kalki-kgp"),
+    s = [head(w, h, "Krishna Paikine, kalki-kgp"),
          "<defs>", bloom_defs(t, blooms), glass_defs(t, "B", cx, cy, a, b, rim=16),
          fade_defs("B", w, h, cy - b, 0), "</defs>",
          f'<g mask="url(#fadeB)">{bg}</g>',
@@ -445,15 +445,15 @@ def build_banner(t):
         f'<line x1="{L}" y1="218" x2="{L+300}" y2="218" stroke="{t["accent"]}" '
         f'stroke-opacity=".6" stroke-width="2"/>'
         f'<text x="{L}" y="256" font-family=\'{SANS}\' font-size="19" '
-        f'fill="{t["ink2"]}">Analyst at Deloitte USI · IIT Kharagpur, EE ’26 · Hyderabad</text>'
+        f'fill="{t["ink2"]}">Data Management Engineer at Deloitte USI · IIT Kharagpur, EE ’26</text>'
         f'<text x="{L}" y="288" font-family=\'{SANS}\' font-size="19" '
         f'fill="{t["ink3"]}">I build the tools I got tired of doing by hand.</text>')
     R = 1108
     s.append(f'<line x1="930" y1="104" x2="930" y2="286" stroke="{t["ink"]}" '
              f'stroke-opacity=".14" stroke-width="1"/>')
-    for i, (n, lab) in enumerate((("43", "PUBLIC REPOS"),
-                                  ("1,481", "CONTRIBUTIONS · 1 YR"),
-                                  ("202", "DAYS WITH A COMMIT"))):
+    for i, (n, lab) in enumerate(((f"{LANG_REPO_COUNT}", "PUBLIC REPOS"),
+                                  (f"{CONTRIB_YEAR:,}", "CONTRIBUTIONS · 1 YR"),
+                                  (f"{ACTIVE_DAYS}", "DAYS WITH A COMMIT"))):
         y = 146 + i * 58
         s.append(
             f'<text x="{R}" y="{y}" font-family=\'{MONO}\' font-size="27" '
@@ -469,7 +469,7 @@ def build_chakra_plate(t):
     cx, cy, a, b = 600, 260, 560, 224
     blooms = [(300, 250, 380), (1090, 480, 360)]
     bg = bg_field(t, w, h, blooms, ribs=RIBS_R)
-    s = [head(w, h, "Commit clock — when the commits land"),
+    s = [head(w, h, "Commit clock: when the commits land"),
          "<defs>", bloom_defs(t, blooms), glass_defs(t, "C", cx, cy, a, b, rim=16),
          fade_defs("C", w, h, cy - b, 0), "</defs>",
          f'<g mask="url(#fadeC)">{bg}</g>',
@@ -520,7 +520,7 @@ def build_stack(t):
     bg = bg_field(t, w, h, blooms, ribs=((702, 302, 1004, -42, 23, .10, "accent"),
                                          (842, 312, 1124, -12, 14, .07, "accent_text"),
                                          (58, 292, 302, -32, 21, .09, "accent")))
-    s = [head(w, h, "Language mass across 43 repositories"),
+    s = [head(w, h, f"Language mass across {LANG_REPO_COUNT} repositories"),
          "<defs>", bloom_defs(t, blooms), glass_defs(t, "S", cx, cy, a, b, rim=14),
          fade_defs("S", w, h, cy - b, 0),
          '<clipPath id="barclip"><rect x="80" y="108" width="1040" height="44" rx="9"/></clipPath>',
@@ -541,7 +541,7 @@ def build_stack(t):
         wseg = 1040 * pct / 100.0
         seg.append(f'<rect x="{x:.2f}" y="108" width="{wseg:.2f}" height="44" fill="{col}" '
                    f'fill-opacity=".93"/>')
-        if wseg > 100:
+        if wseg > 14 + len(f"{name} {pct:.1f}%") * 7.8 + 4:   # only where it fits
             seg.append(f'<text x="{x+14:.2f}" y="136" font-family=\'{MONO}\' font-size="13" '
                        f'font-weight="600" fill="{t["on_lang"]}">{name} {pct:.1f}%</text>')
         x += wseg
@@ -557,18 +557,18 @@ def build_stack(t):
 
 
 TOKENS_TEMPLATE = """/* Hallmark · genre: atmospheric · macrostructure: Marquee Hero
- * theme: studied-DNA (source: droppy-code/website/assets/css/site.css — own work)
+ * theme: studied-DNA (source: droppy-code/website/assets/css/site.css, own work)
  *        re-hued from the profile picture: its dominant red carries 27%% of the image
- * accent %(accent)s = oklch(%(aL).1f%% %(aC).3f %(aH).1f) — THE one variable
+ * accent %(accent)s = oklch(%(aL).1f%% %(aC).3f %(aH).1f), THE one variable
  * display: system sans 700 · body: system sans 400 · figures: system mono
  * axes: dark paper / geometric-sans display / warm accent
  * enrichment: Tier A hand-built SVG (superellipse lens, no raster, no library)
- * nav: none · footer: Ft2 inline single line — the medium is a README
+ * nav: none · footer: Ft2 inline single line; the medium is a README
  * deliberate deviation: atmospheric bans glassmorphism. Overridden at the author's
  * request; the glass here is refraction (magnified core, compressed rim), not a
  * blurred card.
  *
- * GENERATED by .github/scripts/build-assets.py — do not hand-edit.
+ * GENERATED by .github/scripts/build-assets.py. Do not hand-edit.
  * Re-theme everything:  python3 .github/scripts/build-assets.py "#4f9cff"
  */
 
@@ -586,18 +586,18 @@ TOKENS_TEMPLATE = """/* Hallmark · genre: atmospheric · macrostructure: Marque
   --color-accent-text:  %(d_accent_text)s;
   --color-accent-ink:   %(d_on_lang)s;   /* text that sits ON an accent fill */
 
-  /* language ramp — fanned around the accent hue; every labelled step is
+  /* language ramp: fanned around the accent hue; every labelled step is
      solved to clear 4.6:1 against --color-accent-ink */
   --lang-1: %(r0)s;  --lang-2: %(r1)s;  --lang-3: %(r2)s;  --lang-4: %(r3)s;
   --lang-5: %(r4)s;  --lang-6: %(r5)s;  --lang-7: %(r6)s;  --lang-8: %(r7)s;
 
-  /* glass — the lens, not a frosted card */
+  /* glass: the lens, not a frosted card */
   --glass-fill:         rgba(255, 255, 255, .055);
   --glass-fill-strong:  rgba(255, 255, 255, .085);
   --glass-edge-top:     rgba(255, 255, 255, .42);
   --glass-edge-bottom:  rgba(255, 255, 255, .10);
   --glass-core-mag:     1.05;   /* background scale through the body of the lens */
-  --glass-rim-bend:     1.28;   /* background scale through the rim — the bend */
+  --glass-rim-bend:     1.28;   /* background scale through the rim, the bend */
   --glass-frost:        11px;   /* feGaussianBlur stdDeviation on the core */
   --glass-power:        6;      /* superellipse exponent: |x|^6 + |y|^6 = 1 */
 
@@ -764,6 +764,29 @@ def mark(t, kind, x, y, s=22):
         return "".join(
             f'<path d="M{x+2+i*4} {y+11-h2}v{h2*2}" {o}/>'
             for i, h2 in enumerate((3, 7, 10, 6, 4, 8)))
+    if kind == "sketch":         # a box and a circle, joined by a drawn arrow
+        return (f'<path d="M{x+1} {y+2}h8v7h-8z" {o}/>'
+                f'<circle cx="{x+s-5}" cy="{y+s-5}" r="4" {o}/>'
+                f'<path d="M{x+5} {y+10}q0 {s-12} {s-14} {s-15}" {o}/>'
+                f'<path d="M{x+s-13} {y+s-8}l4 3l-4 3" {o} stroke-opacity=".85"/>')
+    if kind == "outline":        # a page read as a numbered outline
+        return (f'<path d="M{x+2} {y+2}h{s-4}v{s-4}h-{s-4}z" {o}/>'
+                f'<path d="M{x+6} {y+7}h2M{x+6} {y+11}h2M{x+6} {y+15}h2" {o}/>'
+                f'<path d="M{x+11} {y+7}h6M{x+11} {y+11}h4M{x+11} {y+15}h5" {o} '
+                f'stroke-opacity=".75"/>')
+    if kind == "bud":            # an earbud and the packets it talks in
+        return (f'<path d="M{x+4} {y+3}a5 5 0 1 1 0 10v{s-14}" {o}/>'
+                f'<path d="M{x+13} {y+6}q3 3 0 6M{x+16} {y+3}q6 6 0 12" {o} '
+                f'stroke-opacity=".85"/>')
+    if kind == "book":           # an open book
+        return (f'<path d="M{x+11} {y+5}q-4 -3 -10 -2v{s-7}q6 -1 10 2z" {o}/>'
+                f'<path d="M{x+11} {y+5}q4 -3 10 -2v{s-7}q-6 -1 -10 2z" {o}/>')
+    if kind == "nodes":          # Macs on a network, one link carrying the model
+        return (f'<circle cx="{x+4}" cy="{y+5}" r="3" {o}/>'
+                f'<circle cx="{x+s-4}" cy="{y+5}" r="3" {o}/>'
+                f'<circle cx="{x+s/2}" cy="{y+s-4}" r="3" {o}/>'
+                f'<path d="M{x+7} {y+5}h{s-14}M{x+6} {y+8}l{s/2-7} {s-16}'
+                f'M{x+s-6} {y+8}l-{s/2-7} {s-16}" {o} stroke-opacity=".8"/>')
     return ""
 
 
@@ -829,49 +852,60 @@ def build_card(t, spec):
 
 
 CARDS = [
-    dict(slug="paperknife", uid="P1", w=900, mark="blade", name="PaperKnife",
-         lines=["Merge, split, compress, sign, encrypt and convert PDFs entirely in the browser.",
-                "No file is ever uploaded, and the whole thing works with the network off."],
-         stack="TypeScript · React · Vite · Capacitor", tag="LIVE · 16 ★",
-         alt="PaperKnife — merge, split, compress, sign, encrypt and convert PDFs entirely "
-             "in the browser. No file is ever uploaded and it works offline. TypeScript, "
-             "React, Vite, Capacitor. Live, 16 stars."),
-    dict(slug="whatsapp-mcp", uid="P2", w=440, mark="socket", name="whatsapp-mcp",
-         lines=["Real tools against WhatsApp on macOS:",
-                "search contacts, read the local message",
-                "DB, send and schedule."],
-         stack="Python · MCP · Node", tag="MCP SERVER",
-         alt="whatsapp-mcp — real tools against WhatsApp on macOS: search contacts, read the "
-             "local message database, send and schedule. Python, MCP, Node."),
-    dict(slug="whatsapp-agent-cli", uid="P3", w=440, mark="prompt",
-         name="whatsapp-agent-cli",
-         lines=["Claude Code or Codex behind a WhatsApp",
-                "number. Per-chat sessions, voice notes,",
-                "vision. Self-hosted, not an API wrapper."],
-         stack="Python · Node", tag="ON PYPI",
-         alt="whatsapp-agent-cli — Claude Code or Codex behind a WhatsApp number. Per-chat "
-             "sessions, voice notes, vision. Self-hosted, not an API wrapper. On PyPI."),
-    dict(slug="linkit", uid="P4", w=440, mark="bridge", name="Linkit",
-         lines=["Files, text and links between an Android",
-                "phone and a Mac over the LAN. Signed",
-                "pairing, no cloud hop, no account."],
-         stack="SwiftUI · Jetpack Compose", tag="MAC + ANDROID",
-         alt="Linkit — files, text and links between an Android phone and a Mac over the LAN. "
-             "Signed pairing, no cloud hop, no account. SwiftUI menu bar app and Jetpack "
-             "Compose client."),
-    dict(slug="stash", uid="P5", w=440, mark="clip", name="Stash",
+    dict(slug="canvas", uid="P1", w=900, mark="sketch", name="Canvas",
+         lines=["Excalidraw as a native Mac app, with a Claude agent that draws. Point it at a repo",
+                "and it reads the code and git history, sketches the system design, then screenshots",
+                "its own canvas to fix the layout. 17 MCP tools, end-to-end encrypted live sharing."],
+         stack="SwiftUI · TypeScript · Claude Code · Durable Objects", tag="v0.4.0 · MACOS",
+         alt="Canvas: Excalidraw as a native Mac app, with a Claude agent that draws. Point it "
+             "at a repo and it reads the code and git history, sketches the system design, then "
+             "screenshots its own canvas to fix the layout. 17 MCP tools and end-to-end "
+             "encrypted live sharing. SwiftUI, TypeScript, Claude Code, Durable Objects. "
+             "Version 0.4.0 for macOS."),
+    dict(slug="stash", uid="P2", w=440, mark="clip", name="Stash",
          lines=["Clipboard history for macOS that stays",
-                "small. About 18 MB of memory on a history",
-                "where Maccy sat at 1 GB."],
-         stack="Swift · AppKit · SQLite", tag="v1.0.1 · MACOS",
-         alt="Stash — clipboard history for macOS that stays small. About 18 MB of memory on "
-             "a history where Maccy sat at 1 GB. Swift, AppKit, SQLite. Version 1.0.1 for macOS."),
-    dict(slug="callmind", uid="P6", w=900, mark="wave", name="callmind",
-         lines=["An Android assistant for calls and conversations, so I stop losing what was "
-                "said on them."],
-         stack="Kotlin · Android", tag="ANDROID",
-         alt="callmind — an Android assistant for calls and conversations, so I stop losing "
-             "what was said on them. Kotlin."),
+                "small: 18 MB of memory on the same 1,000",
+                "items where Maccy sat at 1 GB."],
+         stack="Swift · AppKit · SQLite", tag="495 DOWNLOADS",
+         alt="Stash: clipboard history for macOS that stays small. 18 MB of memory on the "
+             "same 1,000 items where Maccy sat at 1 GB. Swift, AppKit, SQLite. 495 downloads."),
+    dict(slug="search", uid="P3", w=440, mark="outline", name="Search",
+         lines=["A WebKit browser for macOS. I added the",
+                "layer that lets agents read a page as a",
+                "500-byte outline, and Brave's ad blocking."],
+         stack="Swift · WebKit · Rust", tag="3 LANDED UPSTREAM",
+         alt="Search: a WebKit browser for macOS. I added the layer that lets agents read a "
+             "page as a 500-byte outline, and Brave's ad blocking. Swift, WebKit, Rust. Three "
+             "changes landed upstream."),
+    dict(slug="paperknife", uid="P4", w=900, mark="blade", name="PaperKnife",
+         lines=["Merge, split, compress, sign, encrypt and convert PDFs entirely in the browser.",
+                "No file is ever uploaded, and it works with the network off. 81K page views in",
+                "its best month, almost half of them from search, with no marketing."],
+         stack="TypeScript · React · Vite · Cloudflare Workers", tag="LIVE · 16 ★",
+         alt="PaperKnife: merge, split, compress, sign, encrypt and convert PDFs entirely in "
+             "the browser. No file is ever uploaded and it works offline. 81K page views in its "
+             "best month, almost half from search, with no marketing. TypeScript, React, Vite, "
+             "Cloudflare Workers. Live, 16 stars."),
+    dict(slug="realme-buds-mac", uid="P5", w=440, mark="bud", name="realme Buds for Mac",
+         lines=["Battery, noise control, EQ and a live",
+                "touch log in the menu bar. Talks to the",
+                "buds over Bluetooth, no phone needed."],
+         stack="Swift · IOBluetooth", tag="MACOS",
+         alt="realme Buds for Mac: battery, noise control, EQ and a live touch log in the menu "
+             "bar. Talks to the buds directly over Bluetooth, no phone needed. Swift."),
+    dict(slug="yomu", uid="P6", w=440, mark="book", name="Yomu",
+         lines=["A Mihon-style manga reader for iPhone,",
+                "backed by a Suwayomi server I run myself.",
+                "iOS 26 Liquid Glass, no dependencies."],
+         stack="SwiftUI", tag="IOS 26",
+         alt="Yomu: a Mihon-style manga reader for iPhone, backed by a Suwayomi server I run "
+             "myself. iOS 26 Liquid Glass, SwiftUI, no dependencies."),
+    dict(slug="pier", uid="P7", w=900, mark="nodes", name="Pier",
+         lines=["Turns a Mac into a private, OpenAI-compatible LLM server on MLX, and maps every "
+                "Mac running it."],
+         stack="Python · MLX · SwiftUI", tag="v0.2.0 · MACOS",
+         alt="Pier: turns a Mac into a private, OpenAI-compatible LLM server on MLX, and maps "
+             "every Mac on the network running it. Python, MLX, SwiftUI. Version 0.2.0."),
 ]
 
 
@@ -982,38 +1016,42 @@ PANELS = [
     dict(slug="shipping", uid="N0", heading="Shipping", bloom_y=180, blocks=[],
          alt="Shipping"),
     dict(slug="now", uid="N1", heading="Now", bloom_y=380, blocks=[
-        ("para", "Analyst at Deloitte USI in Hyderabad. Electrical Engineering at "
-                 "IIT Kharagpur, 2026."),
-        ("para", "Evenings go to local-first Mac software and to always-on AI — models "
-                 "that keep learning after the training run stops, which is the part I "
-                 "think everyone is skipping."),
+        ("para", "Data Management Engineer at Deloitte USI in Hyderabad, building an AI "
+                 "document-processing platform. Electrical Engineering at IIT Kharagpur, 2026."),
+        ("para", "Evenings go to native Mac apps, agents that work a real computer, and "
+                 "always-on AI: models that keep learning after the training run stops, "
+                 "which is the part I think everyone is skipping."),
         ("para", "Nothing here is a portfolio piece. Every one of these started as "
                  "something I got tired of doing by hand."),
-    ], alt="Now — Analyst at Deloitte USI in Hyderabad. Electrical Engineering at IIT "
-           "Kharagpur, 2026. Evenings go to local-first Mac software and to always-on "
-           "AI: models that keep learning after the training run stops, which is the "
-           "part I think everyone is skipping. Nothing here is a portfolio piece; every "
-           "one of these started as something I got tired of doing by hand."),
+    ], alt="Now. Data Management Engineer at Deloitte USI in Hyderabad, building an AI "
+           "document-processing platform. Electrical Engineering at IIT Kharagpur, 2026. "
+           "Evenings go to native Mac apps, agents that work a real computer, and always-on "
+           "AI: models that keep learning after the training run stops, which is the part I "
+           "think everyone is skipping. Nothing here is a portfolio piece. Every one of these "
+           "started as something I got tired of doing by hand."),
     dict(slug="before", uid="N2", heading="Before", bloom_y=520, blocks=[
-        ("row", "Gold, Inter IIT Tech Meet 13.0 —",
-        "development team on the FedEx problem statement."),
-        ("row", "Neosophical Labs —",
-        "founding-team engineer. HRMS automation for UK enterprise clients."),
-        ("row", "FruitBowl Digital Media —",
+        ("row", "Neosophical Labs:",
+        "founding software engineer. Built Ahoum's AI-companion backend and its LiveKit "
+        "voice pipeline, and LLM payroll ingestion for a UK HRMS client."),
+        ("row", "FruitBowl Digital Media:",
         "SWE intern. Voice agents on LiveKit, vLLM serving, RAG, Kubernetes."),
-        ("row", "Pixel Chutney —",
+        ("row", "Pixel Chutney:",
         "AI engineer intern. Media research agents and Instagram marketing automation."),
-        ("para", "Python, Swift, TypeScript and Kotlin in roughly that order by weight. "
-                 "FastAPI and Next.js when there's a server, SwiftUI and Compose when "
-                 "there isn't. Postgres, Redis, Docker, AWS."),
-    ], alt="Before — Gold at Inter IIT Tech Meet 13.0, development team on the FedEx "
-           "problem statement. Neosophical Labs, founding-team engineer, HRMS automation "
-           "for UK enterprise clients. FruitBowl Digital Media, SWE intern: voice agents "
-           "on LiveKit, vLLM serving, RAG, Kubernetes. Pixel Chutney, AI engineer intern: "
-           "media research agents and Instagram marketing automation. Python, Swift, "
-           "TypeScript and Kotlin in roughly that order by weight. FastAPI and Next.js "
-           "when there's a server, SwiftUI and Compose when there isn't. Postgres, Redis, "
-           "Docker, AWS."),
+        ("row", "Inter IIT Tech Meet 13.0:",
+        "gold with the IIT Kharagpur team, on development for the FedEx problem statement."),
+        ("para", "Swift, TypeScript, Kotlin and Python, in that order by weight. SwiftUI "
+                 "and AppKit on the Mac, FastAPI or Next.js when there's a server, "
+                 "Cloudflare Workers and Durable Objects for the rest. Postgres, Redis, "
+                 "Docker, AWS."),
+    ], alt="Before. Neosophical Labs: founding software engineer, built Ahoum's AI-companion "
+           "backend and its LiveKit voice pipeline, and LLM payroll ingestion for a UK HRMS "
+           "client. FruitBowl Digital Media: SWE intern, voice agents on LiveKit, vLLM "
+           "serving, RAG, Kubernetes. Pixel Chutney: AI engineer intern, media research "
+           "agents and Instagram marketing automation. Inter IIT Tech Meet 13.0: gold with "
+           "the IIT Kharagpur team, on development for the FedEx problem statement. Swift, "
+           "TypeScript, Kotlin and Python, in that order by weight. SwiftUI and AppKit on the "
+           "Mac, FastAPI or Next.js when there's a server, Cloudflare Workers and Durable "
+           "Objects for the rest. Postgres, Redis, Docker, AWS."),
 ]
 
 
@@ -1044,7 +1082,7 @@ def build_chip(t, spec):
 
 CHIPS = [
     dict(slug="paperknife-app", uid="H1", label="paperknife.app",
-         href="https://paperknife.app", alt="paperknife.app — live site"),
+         href="https://paperknife.app", alt="paperknife.app, live site"),
     dict(slug="x", uid="H2", label="@kalki_kgp",
          href="https://x.com/kalki_kgp", alt="@kalki_kgp on X"),
     dict(slug="linkedin", uid="H3", label="LinkedIn",
@@ -1055,14 +1093,15 @@ CHIPS = [
 
 PANELS.append(dict(
     slug="close", uid="N3", heading="", bloom_y=260, blocks=[
-        ("para", "Fastest way to reach me is @kalki_kgp. If something here is broken, "
-                 "open an issue — I'd rather know."),
-        ("para", "Every plate on this page is generated from the GitHub API by "
-                 ".github/scripts/build-assets.py. One variable sets the colour."),
+        ("para", "Fastest way to reach me is @kalki_kgp on X. If something here is "
+                 "broken, open an issue. I'd rather know."),
+        ("para", "Every plate on this page is drawn by .github/scripts/build-assets.py "
+                 "from numbers measured on the GitHub API. One variable sets the colour."),
     ],
     alt="Fastest way to reach me is @kalki_kgp on X. If something here is broken, open "
-        "an issue — I'd rather know. Every plate on this page is generated from the "
-        "GitHub API by .github/scripts/build-assets.py; one variable sets the colour."))
+        "an issue. I'd rather know. Every plate on this page is drawn by "
+        ".github/scripts/build-assets.py from numbers measured on the GitHub API. One "
+        "variable sets the colour."))
 
 
 if __name__ == "__main__":
