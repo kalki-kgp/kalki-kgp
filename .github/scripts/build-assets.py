@@ -852,32 +852,7 @@ def build_card(t, spec):
 
 
 CARDS = [
-    dict(slug="canvas", uid="P1", w=900, mark="sketch", name="Canvas",
-         lines=["Excalidraw as a native Mac app, with a Claude agent that draws. Point it at a repo",
-                "and it reads the code and git history, sketches the system design, then screenshots",
-                "its own canvas to fix the layout. 17 MCP tools, end-to-end encrypted live sharing."],
-         stack="SwiftUI · TypeScript · Claude Code · Durable Objects", tag="v0.4.0 · MACOS",
-         alt="Canvas: Excalidraw as a native Mac app, with a Claude agent that draws. Point it "
-             "at a repo and it reads the code and git history, sketches the system design, then "
-             "screenshots its own canvas to fix the layout. 17 MCP tools and end-to-end "
-             "encrypted live sharing. SwiftUI, TypeScript, Claude Code, Durable Objects. "
-             "Version 0.4.0 for macOS."),
-    dict(slug="stash", uid="P2", w=440, mark="clip", name="Stash",
-         lines=["Clipboard history for macOS that stays",
-                "small: 18 MB of memory on the same 1,000",
-                "items where Maccy sat at 1 GB."],
-         stack="Swift · AppKit · SQLite", tag="495 DOWNLOADS",
-         alt="Stash: clipboard history for macOS that stays small. 18 MB of memory on the "
-             "same 1,000 items where Maccy sat at 1 GB. Swift, AppKit, SQLite. 495 downloads."),
-    dict(slug="search", uid="P3", w=440, mark="outline", name="Search",
-         lines=["A WebKit browser for macOS. I added the",
-                "layer that lets agents read a page as a",
-                "500-byte outline, and Brave's ad blocking."],
-         stack="Swift · WebKit · Rust", tag="3 LANDED UPSTREAM",
-         alt="Search: a WebKit browser for macOS. I added the layer that lets agents read a "
-             "page as a 500-byte outline, and Brave's ad blocking. Swift, WebKit, Rust. Three "
-             "changes landed upstream."),
-    dict(slug="paperknife", uid="P4", w=900, mark="blade", name="PaperKnife",
+    dict(slug="paperknife", uid="P1", w=900, mark="blade", name="PaperKnife",
          lines=["Merge, split, compress, sign, encrypt and convert PDFs entirely in the browser.",
                 "No file is ever uploaded, and it works with the network off. 81K page views in",
                 "its best month, almost half of them from search, with no marketing."],
@@ -886,25 +861,35 @@ CARDS = [
              "the browser. No file is ever uploaded and it works offline. 81K page views in its "
              "best month, almost half from search, with no marketing. TypeScript, React, Vite, "
              "Cloudflare Workers. Live, 16 stars."),
-    dict(slug="realme-buds-mac", uid="P5", w=440, mark="bud", name="realme Buds for Mac",
-         lines=["Battery, noise control, EQ and a live",
-                "touch log in the menu bar. Talks to the",
-                "buds over Bluetooth, no phone needed."],
-         stack="Swift · IOBluetooth", tag="MACOS",
-         alt="realme Buds for Mac: battery, noise control, EQ and a live touch log in the menu "
-             "bar. Talks to the buds directly over Bluetooth, no phone needed. Swift."),
-    dict(slug="yomu", uid="P6", w=440, mark="book", name="Yomu",
-         lines=["A Mihon-style manga reader for iPhone,",
-                "backed by a Suwayomi server I run myself.",
-                "iOS 26 Liquid Glass, no dependencies."],
-         stack="SwiftUI", tag="IOS 26",
-         alt="Yomu: a Mihon-style manga reader for iPhone, backed by a Suwayomi server I run "
-             "myself. iOS 26 Liquid Glass, SwiftUI, no dependencies."),
-    dict(slug="pier", uid="P7", w=900, mark="nodes", name="Pier",
-         lines=["Turns a Mac into a private, OpenAI-compatible LLM server on MLX, and maps every "
-                "Mac running it."],
+    dict(slug="canvas", uid="P2", w=440, mark="sketch", name="Canvas",
+         lines=["Excalidraw as a native Mac app, with a",
+                "Claude agent that reads your repo and",
+                "draws its system design. 17 MCP tools."],
+         stack="SwiftUI · TypeScript", tag="v0.4.0 · MACOS",
+         alt="Canvas: Excalidraw as a native Mac app, with a Claude agent that reads your repo "
+             "and draws its system design. 17 MCP tools. SwiftUI, TypeScript. Version 0.4.0 "
+             "for macOS."),
+    dict(slug="stash", uid="P3", w=440, mark="clip", name="Stash",
+         lines=["Clipboard history for macOS that stays",
+                "small: 18 MB of memory on the same 1,000",
+                "items where Maccy sat at 1 GB."],
+         stack="Swift · AppKit · SQLite", tag="495 DOWNLOADS",
+         alt="Stash: clipboard history for macOS that stays small. 18 MB of memory on the "
+             "same 1,000 items where Maccy sat at 1 GB. Swift, AppKit, SQLite. 495 downloads."),
+    dict(slug="search", uid="P4", w=440, mark="outline", name="Search",
+         lines=["A WebKit browser for macOS. I added the",
+                "layer that lets agents read a page as a",
+                "500-byte outline, and Brave's ad blocking."],
+         stack="Swift · WebKit · Rust", tag="3 LANDED UPSTREAM",
+         alt="Search: a WebKit browser for macOS. I added the layer that lets agents read a "
+             "page as a 500-byte outline, and Brave's ad blocking. Swift, WebKit, Rust. Three "
+             "changes landed upstream."),
+    dict(slug="pier", uid="P5", w=440, mark="nodes", name="Pier",
+         lines=["A private, OpenAI-compatible LLM server",
+                "on MLX for your Mac, and a map of every",
+                "Mac on the network running it."],
          stack="Python · MLX · SwiftUI", tag="v0.2.0 · MACOS",
-         alt="Pier: turns a Mac into a private, OpenAI-compatible LLM server on MLX, and maps "
+         alt="Pier: a private, OpenAI-compatible LLM server on MLX for your Mac, and a map of "
              "every Mac on the network running it. Python, MLX, SwiftUI. Version 0.2.0."),
 ]
 
@@ -1090,19 +1075,6 @@ CHIPS = [
     dict(slug="instagram", uid="H4", label="Instagram",
          href="https://www.instagram.com/krishnabewildin/", alt="krishnabewildin on Instagram"),
 ]
-
-PANELS.append(dict(
-    slug="close", uid="N3", heading="", bloom_y=260, blocks=[
-        ("para", "Fastest way to reach me is @kalki_kgp on X. If something here is "
-                 "broken, open an issue. I'd rather know."),
-        ("para", "Every plate on this page is drawn by .github/scripts/build-assets.py "
-                 "from numbers measured on the GitHub API. One variable sets the colour."),
-    ],
-    alt="Fastest way to reach me is @kalki_kgp on X. If something here is broken, open "
-        "an issue. I'd rather know. Every plate on this page is drawn by "
-        ".github/scripts/build-assets.py from numbers measured on the GitHub API. One "
-        "variable sets the colour."))
-
 
 if __name__ == "__main__":
     main()
