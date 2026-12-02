@@ -8,6 +8,7 @@ builds it: superellipse mask, magnified core, compressed rim, specular edge.
 All numbers below are measured, not invented. Sources in DATA_NOTES.
 Regenerate with:  python3 .github/scripts/build-assets.py
 """
+import hashlib
 import math
 import os
 import sys
@@ -703,29 +704,94 @@ def main():
     print()
     os.makedirs(OUT, exist_ok=True)
     write_tokens_css()
+    # GitHub's image proxy keeps serving an old SVG under a reused name, which
+    # leaves the page half old, half new. Every file is named by its content
+    # hash, so a changed plate is always a new URL.
+    files = {}
+
+    def emit(name, suffix, svg):
+        h = hashlib.sha1(svg.encode()).hexdigest()[:8]
+        fname = f"{name}-{suffix}.{h}.svg"
+        with open(os.path.join(OUT, fname), "w") as f:
+            f.write(svg)
+        files[(name, suffix)] = fname
+        print("wrote", fname, len(svg), "bytes")
+
     for suffix, t in (("dark", DARK), ("light", LIGHT)):
         for name, fn in (("banner", build_banner),
                          ("commit-clock", build_chakra_plate),
                          ("language-mass", build_stack)):
-            path = os.path.join(OUT, f"{name}-{suffix}.svg")
-            with open(path, "w") as f:
-                f.write(fn(t))
-            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+            emit(name, suffix, fn(t))
         for spec in PANELS:
-            path = os.path.join(OUT, f"panel-{spec['slug']}-{suffix}.svg")
-            with open(path, "w") as f:
-                f.write(build_panel(t, spec))
-            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+            emit(f"panel-{spec['slug']}", suffix, build_panel(t, spec))
         for spec in CHIPS:
-            path = os.path.join(OUT, f"chip-{spec['slug']}-{suffix}.svg")
-            with open(path, "w") as f:
-                f.write(build_chip(t, spec))
-            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+            emit(f"chip-{spec['slug']}", suffix, build_chip(t, spec))
         for spec in CARDS:
-            path = os.path.join(OUT, f"card-{spec['slug']}-{suffix}.svg")
-            with open(path, "w") as f:
-                f.write(build_card(t, spec))
-            print("wrote", os.path.relpath(path), os.path.getsize(path), "bytes")
+            emit(f"card-{spec['slug']}", suffix, build_card(t, spec))
+
+    keep = set(files.values())
+    for f in os.listdir(OUT):
+        if f.endswith(".svg") and f not in keep:
+            os.remove(os.path.join(OUT, f))
+            print("removed", f)
+    write_readme(files)
+
+
+def picture(files, name, alt, width="100%"):
+    d, l = files[(name, "dark")], files[(name, "light")]
+    return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="assets/{d}">'
+            f'<source media="(prefers-color-scheme: light)" srcset="assets/{l}">'
+            f'<img src="assets/{l}" width="{width}" alt="{alt}"></picture>')
+
+
+def write_readme(files):
+    cards = {c["slug"]: c for c in CARDS}
+    panels = {p["slug"]: p for p in PANELS}
+
+    def card(slug, width):
+        c = cards[slug]
+        return f'<a href="{c["href"]}">{picture(files, "card-" + slug, c["alt"], width)}</a>'
+
+    peak = HOURS.index(max(HOURS))
+    day = 100 * sum(HOURS[11:20]) / HOURS_SAMPLE
+    night = 100 * sum(HOURS[h] for h in (22, 23, 0, 1, 2, 3)) / HOURS_SAMPLE
+    langs = ", ".join(f"{n} {p:.1f}%" for n, p in LANG_SHARES[:-1])
+    langs += f", other {LANG_SHARES[-1][1]:.1f}%"
+    out = [
+        picture(files, "banner",
+                f"Krishna Paikine, kalki-kgp. Data Management Engineer at Deloitte USI, IIT "
+                f"Kharagpur EE 2026. {LANG_REPO_COUNT} public repos, {CONTRIB_YEAR:,} "
+                f"contributions in a year, {ACTIVE_DAYS} days with a commit."),
+        "".join(f'<a href="{c["href"]}">'
+                f'{picture(files, "chip-" + c["slug"], c["alt"], "24.5%")}</a>' for c in CHIPS),
+        picture(files, "panel-now", panels["now"]["alt"]),
+        picture(files, "panel-shipping", "Shipping"),
+    ]
+    for row in README_CARDS:
+        if len(row) == 1:
+            out.append(card(row[0], "100%"))
+        else:
+            a, b = (cards[s] for s in row)
+            # side by side only lines up if both plates are the same height
+            assert card_metrics(a)["h"] == card_metrics(b)["h"], row
+            out.append(card(row[0], "49%") + " " + card(row[1], "49%"))
+    out += [
+        picture(files, "commit-clock",
+                f"Commit clock: 24 spokes, one per hour of the day, sized by how many commits "
+                f"land in each. Peak hour {peak:02d}:00 with {max(HOURS)} of the last "
+                f"{HOURS_SAMPLE:,} commits. {day:.1f} percent land between 11:00 and 20:00; "
+                f"{night:.1f} percent between 22:00 and 04:00."),
+        picture(files, "language-mass",
+                f"Language mass across {LANG_REPO_COUNT} repositories, weighed in bytes rather "
+                f"than counted in repos: {langs}, of {LANG_TOTAL_BYTES:,} bytes total."),
+        picture(files, "panel-before", panels["before"]["alt"]),
+    ]
+    text = "\n\n".join(out) + "\n"
+    for bad in ("—", "–"):
+        assert bad not in text, f"dash in README: {bad}"
+    with open(os.path.join(OUT, "..", "README.md"), "w") as f:
+        f.write(text)
+    print("wrote README.md")
 
 
 
@@ -852,7 +918,8 @@ def build_card(t, spec):
 
 
 CARDS = [
-    dict(slug="paperknife", uid="P1", w=900, mark="blade", name="PaperKnife",
+    dict(slug="paperknife", href="https://github.com/kalki-kgp/PaperKnife",
+         uid="P1", w=900, mark="blade", name="PaperKnife",
          lines=["Merge, split, compress, sign, encrypt and convert PDFs entirely in the browser.",
                 "No file is ever uploaded, and it works with the network off. 81K page views in",
                 "its best month, almost half of them from search, with no marketing."],
@@ -861,7 +928,8 @@ CARDS = [
              "the browser. No file is ever uploaded and it works offline. 81K page views in its "
              "best month, almost half from search, with no marketing. TypeScript, React, Vite, "
              "Cloudflare Workers. Live, 16 stars."),
-    dict(slug="canvas", uid="P2", w=440, mark="sketch", name="Canvas",
+    dict(slug="canvas", href="https://github.com/kalki-kgp/canvas",
+         uid="P2", w=440, mark="sketch", name="Canvas",
          lines=["Excalidraw as a native Mac app, with a",
                 "Claude agent that reads your repo and",
                 "draws its system design. 17 MCP tools."],
@@ -869,14 +937,16 @@ CARDS = [
          alt="Canvas: Excalidraw as a native Mac app, with a Claude agent that reads your repo "
              "and draws its system design. 17 MCP tools. SwiftUI, TypeScript. Version 0.4.0 "
              "for macOS."),
-    dict(slug="stash", uid="P3", w=440, mark="clip", name="Stash",
+    dict(slug="stash", href="https://github.com/kalki-kgp/stash",
+         uid="P3", w=440, mark="clip", name="Stash",
          lines=["Clipboard history for macOS that stays",
                 "small: 18 MB of memory on the same 1,000",
                 "items where Maccy sat at 1 GB."],
          stack="Swift · AppKit · SQLite", tag="495 DOWNLOADS",
          alt="Stash: clipboard history for macOS that stays small. 18 MB of memory on the "
              "same 1,000 items where Maccy sat at 1 GB. Swift, AppKit, SQLite. 495 downloads."),
-    dict(slug="search", uid="P4", w=440, mark="outline", name="Search",
+    dict(slug="search", href="https://github.com/kalki-kgp/Search",
+         uid="P4", w=440, mark="outline", name="Search",
          lines=["A WebKit browser for macOS. I added the",
                 "layer that lets agents read a page as a",
                 "500-byte outline, and Brave's ad blocking."],
@@ -884,7 +954,8 @@ CARDS = [
          alt="Search: a WebKit browser for macOS. I added the layer that lets agents read a "
              "page as a 500-byte outline, and Brave's ad blocking. Swift, WebKit, Rust. Three "
              "changes landed upstream."),
-    dict(slug="pier", uid="P5", w=440, mark="nodes", name="Pier",
+    dict(slug="pier", href="https://github.com/kalki-kgp/pier",
+         uid="P5", w=440, mark="nodes", name="Pier",
          lines=["A private, OpenAI-compatible LLM server",
                 "on MLX for your Mac, and a map of every",
                 "Mac on the network running it."],
@@ -892,6 +963,9 @@ CARDS = [
          alt="Pier: a private, OpenAI-compatible LLM server on MLX for your Mac, and a map of "
              "every Mac on the network running it. Python, MLX, SwiftUI. Version 0.2.0."),
 ]
+
+# README order: one slug is a full-width row, two slugs sit side by side
+README_CARDS = [("paperknife",), ("canvas", "stash"), ("search", "pier")]
 
 
 
